@@ -1,0 +1,2 @@
+run_at_utc,model_version,base_date,target_date,base_24k_ex_gst_10g,low_24k_ex_gst_10g,high_24k_ex_gst_10g,sigma_pct
+2026-12-09T19:12:44+00:00,range-ewma-v1,2026-12-09,2026-12-10,127935.93,125441.81,130644.05,1.583
