@@ -1,0 +1,59 @@
+name: daily-build
+
+# 12:00 UTC = 17:30 IST, after IBJA's afternoon rate. Weekdays only (IBJA and gold markets).
+on:
+  schedule:
+    - cron: "0 12 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The SQLite DB holds internal-only tables (IBJA reference rates) that must never be
+      # published, so it lives in the Actions cache (not downloadable by the public), not git.
+      - name: Restore database
+        uses: actions/cache/restore@v4
+        with:
+          path: data/goldkyon.sqlite
+          key: goldkyon-db-${{ github.run_id }}
+          restore-keys: goldkyon-db-
+
+      - name: Tests
+        run: python -m unittest discover -s tests -t .
+
+      - name: Build
+        run: python -m goldkyon.build
+
+      - name: Save database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/goldkyon.sqlite
+          key: goldkyon-db-${{ github.run_id }}
+
+      - name: Commit public exports
+        run: |
+          git config user.name "goldkyon-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/exports
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "data: daily build $(date -u +%F)"
+            git push
+          fi
