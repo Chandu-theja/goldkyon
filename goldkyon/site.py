@@ -1,0 +1,304 @@
+"""Static website from data/exports/latest.json.
+
+    python -m goldkyon.site            -> writes site/
+    python3 -m http.server -d site 8000  -> http://localhost:8000
+
+No frameworks, no CDN, no tracking. Charts are inline SVG drawn here.
+"""
+import csv
+import datetime as dt
+import html
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "data" / "exports" / "latest.json"
+REPORTS = ROOT / "config" / "board_rate_reports.csv"
+OUT = ROOT / "site"
+KARATS = [("24k", "24K", "99.9% pure"), ("22k", "22K", "91.6%, most jewellery"), ("18k", "18K", "75%, studded jewellery")]
+PURITY = {"24k": 1.0, "22k": 0.916, "18k": 0.75}
+
+
+# ------------------------------------------------------------------ formatting
+def inr(x, decimals=0):
+    """Indian digit grouping: 128927 -> 1,28,927."""
+    neg = x < 0
+    s = f"{abs(x):.{decimals}f}"
+    whole, _, frac = s.partition(".")
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        parts = []
+        while len(head) > 2:
+            parts.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            parts.insert(0, head)
+        whole = ",".join(parts + [tail])
+    return ("-" if neg else "") + "₹" + whole + (("." + frac) if frac else "")
+
+
+def signed_inr(x):
+    return ("+" if x > 0 else "−" if x < 0 else "±") + inr(abs(x))
+
+
+def day(date, fmt="%a %-d %b %Y"):
+    return dt.date.fromisoformat(date).strftime(fmt)
+
+
+def fx_label(src):
+    if src.startswith("xaus live"):
+        return "live market rate"
+    if "carried from" in src:
+        return "official rate of " + day(src.split("carried from ")[1].rstrip(")"), "%-d %b") + ", latest published"
+    return "official rate, Federal Reserve"
+
+
+def esc(s):
+    return html.escape(str(s))
+
+
+# ------------------------------------------------------------------ board-rate estimates
+def board_offsets(d):
+    """Median reported jeweller board-rate premium over our rate, per state."""
+    if not REPORTS.exists():
+        return {}
+    hist = {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]}  # 24K ex-GST per g
+    dates = sorted(hist)
+    by_state = {}
+    with open(REPORTS) as f:
+        for r in csv.DictReader(f):
+            prior = [x for x in dates if x <= r["date"]]
+            if not prior:
+                continue
+            ours = hist[prior[-1]] * PURITY[r["karat"]]
+            by_state.setdefault(r["state"], []).append(float(r["board_rate_1g_ex_gst"]) / ours - 1)
+    out = {}
+    for state, vals in by_state.items():
+        vals.sort()
+        out[state] = {"premium": vals[len(vals) // 2], "reports": len(vals)}
+    return out
+
+
+# ------------------------------------------------------------------ chart
+def price_chart(d, w=760, h=260):
+    hist = d["history"]
+    lo_f, hi_f = d["forecast"]["low"]["24k"]["with_gst_1g"], d["forecast"]["high"]["24k"]["with_gst_1g"]
+    vals = [p["k24_with_gst_1g"] for p in hist]
+    vmin, vmax = min(vals + [lo_f]), max(vals + [hi_f])
+    pad = (vmax - vmin) * 0.08
+    vmin, vmax = vmin - pad, vmax + pad
+    L, R, T, B = 64, 70, 16, 30
+    n = len(hist)
+
+    def x(i):
+        return L + (w - L - R) * i / n          # the extra slot at n is "tomorrow"
+
+    def y(v):
+        return T + (h - T - B) * (1 - (v - vmin) / (vmax - vmin))
+
+    pts = " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(vals))
+    parts = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="24K gold price per gram with GST, last 12 months, and tomorrow\'s likely range" class="chart">']
+    step = (vmax - vmin) / 4
+    for k in range(5):
+        v = vmin + step * k
+        parts.append(f'<line x1="{L}" x2="{w - R}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="grid"/>'
+                     f'<text x="{L - 8}" y="{y(v) + 4:.1f}" class="axis" text-anchor="end">{inr(round(v, -1))}</text>')
+    seen = set()
+    for i, p in enumerate(hist):
+        m = p["date"][:7]
+        if m not in seen and p["date"][8:] <= "07":
+            seen.add(m)
+            parts.append(f'<text x="{x(i):.1f}" y="{h - 8}" class="axis" text-anchor="middle">{day(p["date"], "%b")}</text>')
+    idx = {p["date"]: i for i, p in enumerate(hist)}
+    for c in d["duty_changes"]:
+        if c["date"] in idx:
+            xi = x(idx[c["date"]])
+            parts.append(f'<line x1="{xi:.1f}" x2="{xi:.1f}" y1="{T}" y2="{h - B}" class="event"/>'
+                         f'<text x="{xi + 4:.1f}" y="{T + 10}" class="eventlabel">import duty {c["from_pct"]:g}% → {c["to_pct"]:g}%</text>')
+    parts.append(f'<polyline points="{pts}" class="line"/>')
+    xt = x(n)
+    parts.append(f'<line x1="{xt:.1f}" x2="{xt:.1f}" y1="{y(hi_f):.1f}" y2="{y(lo_f):.1f}" class="whisker"/>'
+                 f'<line x1="{xt - 6:.1f}" x2="{xt + 6:.1f}" y1="{y(hi_f):.1f}" y2="{y(hi_f):.1f}" class="whisker"/>'
+                 f'<line x1="{xt - 6:.1f}" x2="{xt + 6:.1f}" y1="{y(lo_f):.1f}" y2="{y(lo_f):.1f}" class="whisker"/>'
+                 f'<circle cx="{x(n - 1):.1f}" cy="{y(vals[-1]):.1f}" r="3.5" class="dot"/>'
+                 f'<text x="{xt + 10:.1f}" y="{y((hi_f + lo_f) / 2) + 4:.1f}" class="axis">next day</text>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+# ------------------------------------------------------------------ page parts
+CSS = """
+:root{--ink:#1d1b17;--muted:#6b665c;--line:#e7e2d8;--bg:#fbf9f5;--card:#fff;--gold:#a8741a;--up:#1f7a4d;--down:#b3412e}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--gold)}header,main,footer{max-width:860px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:baseline;padding-top:22px}
+.brand{font-weight:700;font-size:20px;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}.brand span{color:var(--gold)}
+nav a{margin-left:18px;color:var(--muted);text-decoration:none;font-size:15px}
+h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{font-size:19px;margin:36px 0 10px}
+.asof{color:var(--muted);font-size:14px;margin:0 0 18px}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.toggle button{border:0;background:var(--card);padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;color:var(--muted)}
+.toggle button.on{background:var(--ink);color:#fff}
+.rates{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rate{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.rate .k{font-weight:700}.rate .p{color:var(--muted);font-size:13px}
+.rate .v{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:6px 0 0;font-variant-numeric:tabular-nums}
+.rate .sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rate .board{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.up{color:var(--up)}.down{color:var(--down)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.why{display:grid;grid-template-columns:1fr auto;gap:6px 18px;font-variant-numeric:tabular-nums}
+.why .total{border-top:1px solid var(--line);padding-top:6px;font-weight:700}
+.fc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.fc .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--muted)}
+.drivers{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.drv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.drv .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.drv .tag{font-size:13px;font-weight:600;white-space:nowrap}.drv p{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.chart{width:100%;height:auto}.chart .grid{stroke:var(--line)}.chart .axis{fill:var(--muted);font-size:11px}
+.chart .line{fill:none;stroke:var(--gold);stroke-width:2}.chart .dot{fill:var(--gold)}
+.chart .whisker{stroke:var(--ink);stroke-width:2}.chart .event{stroke:#c9c2b4;stroke-dasharray:3 3}.chart .eventlabel{fill:var(--muted);font-size:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+footer{margin:48px auto 40px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:640px){.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
+"""
+
+JS = """
+document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()=>{
+ const on=b.dataset.gst;document.querySelectorAll('[data-gst]').forEach(x=>x.classList.toggle('on',x.dataset.gst===on));
+ document.querySelectorAll('[data-with]').forEach(e=>{e.textContent=on==='with'?e.dataset.with:e.dataset.ex});
+ document.querySelectorAll('.gstlabel').forEach(e=>{e.textContent=on==='with'?'with 3% GST':'before GST'});
+}));
+"""
+
+
+def both(with_v, ex_v, cls=""):
+    """A number that flips between with-GST and before-GST with the toggle."""
+    return f'<span class="{cls}" data-with="{esc(with_v)}" data-ex="{esc(ex_v)}">{esc(with_v)}</span>'
+
+
+def page(title, body, active):
+    nav = "".join(f'<a href="{href}"{" aria-current=page" if href == active else ""}>{label}</a>'
+                  for href, label in (("index.html", "Today"), ("how-it-works.html", "How it works")))
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(title)}</title><meta name="description" content="Today's gold rate in India for 24K, 22K and 18K per gram, why it moved, and tomorrow's likely range.">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><a class="brand" href="index.html">Gold<span>Kyon</span></a><nav>{nav}</nav></header>
+<main>{body}</main>
+<footer>Information only, not investment advice. Rates are indicative: computed from the world gold price, the rupee rate and India's import duty.
+Jewellers add their own margin, GST and making charges. Forecast ranges are probabilities and will sometimes be wrong.
+Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-theja/goldkyon</a>.</footer>
+<script>{JS}</script></body></html>"""
+
+
+def home(d):
+    r, prev, mv, fc = d["rates"], d["previous_rates"], d["move"], d["forecast"]
+    offs = board_offsets(d)
+    cards = []
+    for k, name, purity in KARATS:
+        now, before = r[k], prev[k]
+        chg_w, chg_x = now["with_gst_1g"] - before["with_gst_1g"], now["ex_gst_1g"] - before["ex_gst_1g"]
+        cls = "up" if chg_x > 0 else "down" if chg_x < 0 else ""
+        board = ""
+        for state, o in offs.items():
+            est = now["ex_gst_1g"] * (1 + o["premium"])
+            board = (f'<div class="board">Jeweller board rate, {esc(state)} (estimate): about <b>{inr(est)}</b>/g before GST '
+                     f'(+{o["premium"] * 100:.1f}%, from {o["reports"]} reported rate{"s" if o["reports"] > 1 else ""})</div>')
+        cards.append(f"""<div class="rate"><div class="k">{name}</div><div class="p">{purity}</div>
+<div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
+<div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']))} per 10 g ·
+<span class="{cls}">{both(signed_inr(chg_w), signed_inr(chg_x))}</span> vs previous day</div>{board}</div>""")
+
+    since = "" if mv["rupee_effect_is_one_day"] else f" (since {day(mv['rupee_effect_since'], '%-d %b')})"
+    rows = [("World gold price", mv["from_world_gold"]), (f"Rupee vs dollar{since}", mv["from_rupee"]),
+            ("Import duty", mv["from_duty"])]
+    why = "".join(f"<div>{esc(a)}</div><div class='{'up' if b > 0 else 'down' if b < 0 else ''}'>{signed_inr(b / 10)}</div>"
+                  for a, b in rows)
+    why += f"<div class='total'>24K change per gram (before GST)</div><div class='total'>{signed_inr(mv['change_24k_10g'] / 10)}</div>"
+    biggest = max(rows, key=lambda t: abs(t[1]))
+    lead = ("Gold barely moved." if abs(mv["change_24k_10g"]) < 50 else
+            f"Gold {'rose' if mv['change_24k_10g'] > 0 else 'fell'} mainly because of the {biggest[0].split(' (')[0].lower()}.")
+
+    fcs = "".join(f"""<div class="rate"><div class="k">{name}</div>
+<div class="v" style="font-size:20px">{both(inr(fc['low'][k]['with_gst_1g']), inr(fc['low'][k]['ex_gst_1g']))} – {both(inr(fc['high'][k]['with_gst_1g']), inr(fc['high'][k]['ex_gst_1g']))}</div>
+<div class="sub">per gram, <span class="gstlabel">with 3% GST</span></div></div>""" for k, name, _ in KARATS)
+    bt = d["backtest"]
+    sc = d["scorecard"]
+    live = (f"Live record so far: {sc['inside']} of {sc['scored']} ranges held." if sc["scored"]
+            else "Live tracking starts with this forecast; results appear on this page from the next update.")
+
+    labels = {1: ("pushing gold up", "up"), -1: ("pushing gold down", "down"), 0: ("little change", "")}
+    drv = []
+    for c in d["drivers"]:
+        tag, cls = labels[c["push"]]
+        v = 0.0 if abs(c["change_7d"]) < 0.05 else c["change_7d"]
+        chg = f"{v:+.2f} {c['unit']}" if c["unit"] == "pts" else (f"{v:+.1f}%" if v else "0.0%")
+        drv.append(f"""<div class="drv"><div class="top"><span>{esc(c['label'])}</span><span class="tag {cls}">{tag}</span></div>
+<p>{chg} over the past week (data to {day(c['as_of'], '%-d %b')}). {esc(c['why'])}</p></div>""")
+
+    inputs = d["inputs"]
+    body = f"""
+<h1>Gold rate in India today</h1>
+<p class="asof">For {day(d['base_date'])}. National rate, the same basis in every state. Making charges extra.</p>
+<div class="toggle"><button data-gst="with" class="on">With 3% GST</button><button data-gst="ex">Before GST</button></div>
+<div class="rates">{''.join(cards)}</div>
+
+<h2>Why it moved</h2>
+<div class="card"><p style="margin-top:0">{esc(lead)}</p><div class="why">{why}</div>
+<p class="note">Inputs: rupee {inputs['usd_inr']:.2f} per dollar ({esc(fx_label(inputs['fx_source']))}); import duty {inputs['duty_pct']:g}% on the {esc(inputs['duty_basis'])}{f" of ${inputs['tariff_usd_10g']:,.0f} per 10 g" if inputs['tariff_usd_10g'] else ""}.</p></div>
+
+<h2>Next trading day ({day(fc['target_date'], '%a %-d %b')}): likely range</h2>
+<div class="fc">{fcs}</div>
+<p class="note">On about 8 of every 10 days the rate lands inside this range: in a test on {bt['test_days']} past days it held {bt['band80_coverage_empirical'] * 100:.0f}% of the time.
+We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend. {live}</p>
+
+<h2>What's pushing gold this week</h2>
+<div class="drivers">{''.join(drv)}</div>
+<p class="note">Each factor's usual effect on gold, not a guarantee: these relationships hold over months and often break on any single day.</p>
+
+<h2>Last 12 months</h2>
+<div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">24K per gram with GST. The bar at the right is the next-day range.</p></div>
+"""
+    return page("Gold rate today in India: 24K, 22K, 18K per gram | GoldKyon", body, "index.html")
+
+
+def how(d):
+    bt = d["backtest"]
+    body = f"""
+<h1>How GoldKyon works</h1>
+<p class="asof">Plain answers to: where does the rate come from, why does it move, and how good is the forecast.</p>
+<h2>The rate</h2>
+<div class="card"><p style="margin-top:0">Almost all gold sold in India is imported, so the Indian price is the world price brought into rupees, plus tax:</p>
+<p><b>24K per 10 g</b> = world gold price per ounce ÷ 31.1035 × 10 × rupees per dollar + import duty.<br>
+<b>Import duty</b> is 15%, charged on a value the government fixes about every two weeks (CBIC "tariff value"). We read each new notification automatically.<br>
+<b>22K</b> = 24K × 0.916 &nbsp; <b>18K</b> = 24K × 0.750 &nbsp; <b>GST</b> = 3% on top.</p>
+<p class="note">This is the market rate before any jeweller's margin. Jewellers' board rates are typically 1–3% higher (local association rate, hallmarking, transport), and GST and making charges are added on the bill.</p></div>
+<h2>Why it moved</h2>
+<div class="card"><p style="margin:0">Each day's change is split into three parts that always add up: the world gold price, the rupee, and import duty. We recompute the full price changing one input at a time. When the latest official rupee rate is a few days old, we say so.</p></div>
+<h2>The forecast</h2>
+<div class="card"><p style="margin-top:0">We publish a likely range for the next trading day, sized from how much gold and the rupee have been moving recently, and widened for gold's occasional big jumps.</p>
+<table><tr><th>Tested on {bt['test_days']} days ({day(bt['test_from'], '%b %Y')} – {day(bt['test_to'], '%b %Y')})</th><th>Result</th></tr>
+<tr><td>Range should hold 80% of the time</td><td>held {bt['band80_coverage_empirical'] * 100:.1f}%</td></tr>
+<tr><td>Up/down model, right</td><td>{bt['accuracy_model'] * 100:.1f}%</td></tr>
+<tr><td>Always guessing "up", right</td><td>{bt['accuracy_always_up'] * 100:.1f}%</td></tr></table>
+<p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened.</p></div>
+<h2>Sources</h2>
+<div class="card"><p style="margin:0">World gold: xaus.com. Rupee rate, US interest rates, inflation expectations, dollar index, oil, VIX: FRED (Federal Reserve Bank of St. Louis). Trader positions: US CFTC. Import duty and tariff values: CBIC notifications. All free and public; our computed rates are open data.</p></div>
+"""
+    return page("How it works | GoldKyon", body, "how-it-works.html")
+
+
+def main():
+    d = json.loads(SRC.read_text())
+    OUT.mkdir(exist_ok=True)
+    (OUT / "style.css").write_text(CSS.strip() + "\n")
+    (OUT / "index.html").write_text(home(d))
+    (OUT / "how-it-works.html").write_text(how(d))
+    (OUT / "latest.json").write_text(SRC.read_text())
+    print(f"site/ written for {d['base_date']}")
+
+
+if __name__ == "__main__":
+    main()

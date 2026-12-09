@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: daily-build
@@ -16,13 +17,16 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements.txt
 
       # The SQLite DB holds internal-only tables (IBJA reference rates) that must never be
       # published, so it lives in the Actions cache (not downloadable by the public), not git.
@@ -36,8 +40,14 @@ jobs:
       - name: Tests
         run: python -m unittest discover -s tests -t .
 
-      - name: Build
+      - name: Build rates (incl. CBIC tariff scan)
         run: python -m goldkyon.build
+
+      - name: Forecast
+        run: python -m goldkyon.forecast
+
+      - name: Website
+        run: python -m goldkyon.site
 
       - name: Save database
         if: always()
@@ -46,14 +56,32 @@ jobs:
           path: data/goldkyon.sqlite
           key: goldkyon-db-${{ github.run_id }}
 
-      - name: Commit public exports
+      - name: Commit public outputs
         run: |
           git config user.name "goldkyon-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/exports
+          git add data/exports config site
+          if [ -f data/forecast_log.csv ]; then git add data/forecast_log.csv; fi
           if git diff --cached --quiet; then
             echo "No changes"
           else
             git commit -m "data: daily build $(date -u +%F)"
             git push
+          fi
+
+      - name: Report problems as an issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Daily build needs attention"
+          if [ -s data/problems.txt ] || [ "${{ job.status }}" != "success" ]; then
+            body="Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            [ -s data/problems.txt ] && body="$body"$'\n\n'"$(cat data/problems.txt)"
+            existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "$body"
+            else
+              gh issue create --title "$title" --body "$body"
+            fi
           fi

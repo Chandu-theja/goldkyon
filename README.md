@@ -7,11 +7,15 @@ day's move, and check ourselves against the market.
 ## Run
 
 ```sh
-python3 -m goldkyon.build                              # collect + compute + validate (~30 s)
-python3 -m unittest discover -s tests -t .             # 13 tests
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # once (pypdf)
+.venv/bin/python -m goldkyon.build       # collect + CBIC tariff scan + compute + validate
+.venv/bin/python -m goldkyon.forecast    # next-day range, drivers, backtest -> data/exports/latest.json
+.venv/bin/python -m goldkyon.site        # static website -> site/
+python3 -m http.server -d site 8000      # open http://localhost:8000
+.venv/bin/python -m unittest discover -s tests -t .
 ```
 
-Python 3.11+ standard library only; no packages to install.
+Standard library only, except pypdf for reading CBIC notification PDFs.
 
 Output:
 - `data/goldkyon.sqlite`: every table (shape matches a later move to Neon Postgres)
@@ -47,11 +51,20 @@ redistribution; futures not spot), Stooq (bot wall), FRED LBMA series (discontin
 
 - `config/duty_history.csv`: every duty change with source; `verified` = partial means confirm
   against the CBIC notification.
-- `config/tariff_value.csv`: CBIC gold tariff values (N.T. notifications, ~every 15 days). If the
-  latest is over 20 days old the pipeline falls back to market value, so add each new one.
+- `config/tariff_value.csv`: CBIC gold tariff values. **Filled automatically**: each run scans
+  CBIC's notification service for new "Fixation of Tariff Value … Gold" notices and reads the
+  PDF; a value more than 10% from spot is refused. CBIC's database misses some notices, so if the
+  latest value is over 20 days old it is kept, flagged "unconfirmed", and an issue is opened.
+- `config/board_rate_reports.csv`: jewellers' board rates people report, used to estimate the
+  premium over our rate per state (shown as an estimate on the site).
+- `certs/`: CBIC's server omits its intermediate certificate; we ship it and verify normally.
 
 A wrong duty row shifts every Indian price from that date, so check the Budget and CBIC
 notices whenever duty news breaks.
+
+## Forecast
+
+Next-day 80% range only; see `notes/model-backtest.md` for why there is no up/down call.
 
 ## Known limits
 

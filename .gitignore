@@ -3,3 +3,5 @@ data/*.sqlite
 __pycache__/
 *.pyc
 .DS_Store
+.venv/
+data/problems.txt

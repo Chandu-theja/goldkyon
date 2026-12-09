@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works | GoldKyon</title><meta name="description" content="Today's gold rate in India for 24K, 22K and 18K per gram, why it moved, and tomorrow's likely range.">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><a class="brand" href="index.html">Gold<span>Kyon</span></a><nav><a href="index.html">Today</a><a href="how-it-works.html" aria-current=page>How it works</a></nav></header>
+<main>
+<h1>How GoldKyon works</h1>
+<p class="asof">Plain answers to: where does the rate come from, why does it move, and how good is the forecast.</p>
+<h2>The rate</h2>
+<div class="card"><p style="margin-top:0">Almost all gold sold in India is imported, so the Indian price is the world price brought into rupees, plus tax:</p>
+<p><b>24K per 10 g</b> = world gold price per ounce ÷ 31.1035 × 10 × rupees per dollar + import duty.<br>
+<b>Import duty</b> is 15%, charged on a value the government fixes about every two weeks (CBIC "tariff value"). We read each new notification automatically.<br>
+<b>22K</b> = 24K × 0.916 &nbsp; <b>18K</b> = 24K × 0.750 &nbsp; <b>GST</b> = 3% on top.</p>
+<p class="note">This is the market rate before any jeweller's margin. Jewellers' board rates are typically 1–3% higher (local association rate, hallmarking, transport), and GST and making charges are added on the bill.</p></div>
+<h2>Why it moved</h2>
+<div class="card"><p style="margin:0">Each day's change is split into three parts that always add up: the world gold price, the rupee, and import duty. We recompute the full price changing one input at a time. When the latest official rupee rate is a few days old, we say so.</p></div>
+<h2>The forecast</h2>
+<div class="card"><p style="margin-top:0">We publish a likely range for the next trading day, sized from how much gold and the rupee have been moving recently, and widened for gold's occasional big jumps.</p>
+<table><tr><th>Tested on 732 days (Jan 2024 – Dec 2026)</th><th>Result</th></tr>
+<tr><td>Range should hold 80% of the time</td><td>held 80.1%</td></tr>
+<tr><td>Up/down model, right</td><td>51.8%</td></tr>
+<tr><td>Always guessing "up", right</td><td>55.9%</td></tr></table>
+<p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened.</p></div>
+<h2>Sources</h2>
+<div class="card"><p style="margin:0">World gold: xaus.com. Rupee rate, US interest rates, inflation expectations, dollar index, oil, VIX: FRED (Federal Reserve Bank of St. Louis). Trader positions: US CFTC. Import duty and tariff values: CBIC notifications. All free and public; our computed rates are open data.</p></div>
+</main>
+<footer>Information only, not investment advice. Rates are indicative: computed from the world gold price, the rupee rate and India's import duty.
+Jewellers add their own margin, GST and making charges. Forecast ranges are probabilities and will sometimes be wrong.
+Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-theja/goldkyon</a>.</footer>
+<script>
+document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()=>{
+ const on=b.dataset.gst;document.querySelectorAll('[data-gst]').forEach(x=>x.classList.toggle('on',x.dataset.gst===on));
+ document.querySelectorAll('[data-with]').forEach(e=>{e.textContent=on==='with'?e.dataset.with:e.dataset.ex});
+ document.querySelectorAll('.gstlabel').forEach(e=>{e.textContent=on==='with'?'with 3% GST':'before GST'});
+}));
+</script></body></html>

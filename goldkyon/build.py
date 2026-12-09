@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 from .collectors import cftc, fred, ibja_reference, xaus
-from .pricing import decompose, india_rate, load_duties, load_tariffs
+from . import tariffs as tariff_updater
+from .pricing import TARIFF_MAX_AGE_DAYS, decompose, india_rate, load_duties, load_tariffs, tariff_on
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "goldkyon.sqlite"
@@ -70,11 +71,19 @@ def export_csv(name, rows):
 
 
 def main():
-    duties, tariffs = load_duties(), load_tariffs()
+    problems = []  # anything a human must look at; the workflow opens a GitHub issue for these
+    duties = load_duties()
 
     log("collect: world gold (xaus: COMEX front-month archive before first_party_from, spot after)")
     gold, first_party_from = xaus.history(1825)
     live = xaus.spot()
+    log("collect: CBIC gold tariff values (official notifications)")
+    try:
+        _, tariff_problems = tariff_updater.update(gold, log=log)
+        problems += [f"CBIC tariff: {p}" for p in tariff_problems]
+    except Exception as e:  # CBIC down or blocked: keep last known values, but say so
+        problems.append(f"CBIC tariff scan failed: {e}")
+    tariffs = load_tariffs()
     log("collect: FRED drivers")
     drivers = {sid: fred.series(sid) for sid in fred.SERIES}
     log("collect: CFTC gold positioning")
@@ -88,14 +97,15 @@ def main():
 
     # --- compute Indian rates per gold trading day
     fx_get = fx_lookup(drivers["DEXINUS"])
-    today = dt.date.today().isoformat()
     rates, skipped = [], 0
     for g in gold:
         fx, fx_date = fx_get(g["date"])
         fx_source, fx_observed = "FRED DEXINUS", fx_date
         if fx_date and fx_date != g["date"]:
             fx_source = f"FRED DEXINUS (carried from {fx_date})"
-        if g["date"] >= today or (fx is None and g["date"] == gold[-1]["date"]):
+        # Only the latest row may use the live rate, and only when FRED has no same-day value.
+        # (Deciding by the data, not the machine clock, keeps local and GitHub runs identical.)
+        if g is gold[-1] and fx_date != g["date"]:
             if live["fx_stale"]:
                 log("  WARNING: xaus FX is stale (static fallback); today's rupee rate not trusted")
             else:
@@ -193,6 +203,16 @@ def main():
     if ibja_today:
         print(f"IBJA today PM (internal check): 999 Rs {ibja_today['g999_pm']:,} | 916 Rs {ibja_today['g916_pm']:,}")
     print(f"Validation gate vs IBJA (last ~30 days): {gate}")
+    _, age = tariff_on(latest["date"], tariffs)
+    if age is not None and age > TARIFF_MAX_AGE_DAYS:
+        problems.append(f"Gold tariff value is {age} days old (no new CBIC notification found). "
+                        "Duty uses the last value, marked unconfirmed. Check CBIC and add it to "
+                        "config/tariff_value.csv if the scan missed it.")
+    if gate and not gate["passed"]:
+        problems.append(f"Computed rate drifted from IBJA: {gate}")
+    (ROOT / "data" / "problems.txt").write_text("\n".join(problems) + ("\n" if problems else ""))
+    for p_ in problems:
+        log(f"PROBLEM: {p_}")
     return 0 if (gate is None or gate["passed"]) else 1
 
 

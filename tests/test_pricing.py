@@ -18,13 +18,14 @@ class TestDutyTables(unittest.TestCase):
             duty_on("2020-01-01", DUTIES)
 
     def test_tariff_value_in_force_and_revised(self):
-        self.assertIsNone(tariff_on("2026-10-30", TARIFFS))
-        self.assertEqual(tariff_on("2026-10-31", TARIFFS), 1295.0)
-        self.assertEqual(tariff_on("2026-11-24", TARIFFS), 1149.0)
+        self.assertEqual(tariff_on("2026-10-30", TARIFFS), (None, None))
+        self.assertEqual(tariff_on("2026-10-31", TARIFFS), (1295.0, 0))
+        self.assertEqual(tariff_on("2026-11-24", TARIFFS), (1149.0, 0))
 
-    def test_stale_tariff_value_falls_back_to_market(self):
-        self.assertEqual(tariff_on("2026-12-14", TARIFFS), 1149.0)   # 20 days old
-        self.assertIsNone(tariff_on("2026-12-15", TARIFFS))          # 21 days: missed a revision
+    def test_stale_tariff_value_is_kept_but_flagged(self):
+        r = india_rate("2026-12-15", 3700.0, 92.0, DUTIES, TARIFFS)   # 21 days old
+        self.assertAlmostEqual(r["duty_inr_10g"], 1149 * 92 * 0.15, places=1)
+        self.assertIn("unconfirmed", r["duty_basis"])
 
     def test_config_files_cover_5_year_history(self):
         duties = load_duties()
