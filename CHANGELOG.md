@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to GoldKyon. Newest first. Daily data commits (`data: daily build …`) are
+not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
+
+## 2026-12-10
+
+### Added
+- Deployed to Vercel: https://goldkyon.vercel.app (team `dharsangroups`, project `goldkyon`,
+  static `site/` via `vercel.json`). Automatic deploys from git are pending repo access for the
+  Vercel GitHub app (see PROJECT.md §7).
+- `data/published_rates.csv`: the rate and inputs each scheduled run published (append-only).
+- `docs/PROJECT.md` and this changelog.
+
+### Changed
+- "vs previous day" and "Why it moved since …" now compare with the rate actually published for
+  the previous day, using that run's own inputs. Before the first snapshot, the site labels the
+  comparison "(recalculated)".
+- Workflow commits the published-rate snapshots.
+
+### Fixed
+- Missed CBIC tariff notice 99/2026 ($1,169 per 10 g from 2026-12-01) backfilled.
+- Forecast range now tested exactly as published (24K rupee rate): 81.8% coverage over 732 days.
+- Forecast centre uses a tariff value already notified for the target day.
+- Only scheduled runs write the forecast log (manual runs can't claim a day's entry).
+- CBIC scan reports when the service is unreachable; also checks CBIC's "latest updates" list.
+- Board-rate estimate says which karat it came from and when the premium is assumed.
+
+## 2026-12-10 — Phase 2: automation, forecast, website
+
+### Added
+- Automatic CBIC gold tariff values: official notification service, PDF parsing (pypdf),
+  sanity check against spot, 2026 backfill. Bundled Sectigo intermediate certificate for CBIC.
+- Next-day 80% range forecast and driver cards; walk-forward backtest (`notes/model-backtest.md`).
+- Static website (`goldkyon.site`): per-gram 24K/22K/18K with/without GST, why it moved, next-day
+  range, drivers, 12-month chart, jeweller board-rate estimate, "How it works".
+- Per-gram prices for every karat in the exports.
+- Jeweller board-rate reports (`config/board_rate_reports.csv`), first report: Chennai 22K.
+- GitHub issue opened automatically when the daily run needs attention.
+
+### Changed
+- Duty is charged on CBIC's tariff value; a stale value is kept and flagged instead of switching to
+  market value (which would invent a duty move).
+- The latest row's rupee rate is chosen by the data, not the machine clock.
+
+### Decided
+- No up/down percentage on the site: no direction model beat guessing (51.8% vs 55.9%).
+
+## 2026-12-09 — Phase 1: data foundation
+
+### Added
+- Free-data pipeline: xaus.com world gold, FRED drivers, CFTC positions, IBJA reference
+  (internal only).
+- Indian 24K/22K/18K rate per 10 g, with and without GST; daily move split into world gold,
+  rupee and duty.
+- Dated import-duty history (2019–2026) and CBIC tariff values.
+- Daily GitHub Actions run, weekdays 17:30 IST; private database kept in the Actions cache.
+- Public repo https://github.com/Chandu-theja/goldkyon.

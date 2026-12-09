@@ -1,6 +1,7 @@
 # GoldKyon — data pipeline (Phase 1)
 
 Free, public-service site explaining why gold moves in India and where it may head.
+Live: https://goldkyon.vercel.app · Project document: [docs/PROJECT.md](docs/PROJECT.md) · [CHANGELOG.md](CHANGELOG.md)
 This repo is Phase 1: collect free data, compute our own Indian gold rate, explain each
 day's move, and check ourselves against the market.
 
