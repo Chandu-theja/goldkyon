@@ -1,0 +1,58 @@
+# GoldKyon — data pipeline (Phase 1)
+
+Free, public-service site explaining why gold moves in India and where it may head.
+This repo is Phase 1: collect free data, compute our own Indian gold rate, explain each
+day's move, and check ourselves against the market.
+
+## Run
+
+```sh
+python3 -m goldkyon.build                              # collect + compute + validate (~30 s)
+python3 -m unittest discover -s tests -t .             # 13 tests
+```
+
+Python 3.11+ standard library only; no packages to install.
+
+Output:
+- `data/goldkyon.sqlite`: every table (shape matches a later move to Neon Postgres)
+- `data/exports/*.csv`: the **public** tables only
+
+## How the rate is computed
+
+```
+24K per 10g (ex-GST) = world spot USD/oz ÷ 31.1035 × 10 × USD/INR + import duty
+import duty          = CBIC tariff value (USD/10g, revised ~fortnightly) × USD/INR × duty %
+                       (market value when no current tariff value is on file)
+22K = 24K × 0.916, 18K = 24K × 0.750, with GST = × 1.03 (making charges excluded)
+Every karat is exported per 10g and per 1g, ex-GST and with GST.
+```
+
+`daily_move` splits each day's change into world gold, rupee and duty, recomputing the full
+price one input at a time, so the three parts always add up to the total.
+
+## Sources and what we may publish
+
+| Table | Source | Publish? |
+|---|---|---|
+| `gold_spot_usd` | [xaus.com](https://xaus.com/api) free keyless API, 5 y daily. Before 2026-11-24 it is xaus's archive, identical to COMEX front-month futures; after, xaus's own spot | **No**: model input only; `usd_oz` is dropped from the export |
+| `india_rate`, `daily_move` | **Computed by GoldKyon** | Yes: our open data |
+| `drivers_fred` | FRED: USD/INR, real & nominal yields, breakevens, dollar index (Fed/Treasury), Brent (EIA), VIX (CBOE) | Yes, except VIX (CBOE copyright: internal only) |
+| `cftc_gold` | CFTC Commitments of Traders, COMEX gold | Yes (US government data) |
+| `reference_ibja`, `validation_ibja` | IBJA public homepage | **Never**: internal accuracy check only, not licensed |
+
+Rejected: MetalCharts (terms ban scrapers and redistribution), Yahoo Finance (no
+redistribution; futures not spot), Stooq (bot wall), FRED LBMA series (discontinued).
+
+## Config you must keep current
+
+- `config/duty_history.csv`: every duty change with source; `verified` = partial means confirm
+  against the CBIC notification.
+- `config/tariff_value.csv`: CBIC gold tariff values (N.T. notifications, ~every 15 days). If the
+  latest is over 20 days old the pipeline falls back to market value, so add each new one.
+
+A wrong duty row shifts every Indian price from that date, so check the Budget and CBIC
+notices whenever duty news breaks.
+
+## Known limits
+
+See `notes/phase1-findings.md`.

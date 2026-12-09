@@ -1,0 +1,200 @@
+"""Phase 1 pipeline: collect -> compute Indian rates -> validate -> store + export.
+
+Run:  python3 -m goldkyon.build
+Writes data/goldkyon.sqlite (all tables) and data/exports/*.csv (public tables only).
+"""
+import csv
+import datetime as dt
+import sqlite3
+import statistics
+import sys
+from pathlib import Path
+
+from .collectors import cftc, fred, ibja_reference, xaus
+from .pricing import decompose, india_rate, load_duties, load_tariffs
+
+ROOT = Path(__file__).resolve().parent.parent
+DB = ROOT / "data" / "goldkyon.sqlite"
+EXPORTS = ROOT / "data" / "exports"
+FX_MAX_FILL_DAYS = 5
+VALIDATION_GATE_PCT = 3.0  # median |computed - IBJA| must be within this
+PRIVATE_SERIES = {"VIXCLS"}  # CBOE copyright on FRED: internal model use only
+
+
+def log(msg):
+    print(msg, file=sys.stderr)
+
+
+def fx_lookup(fx_rows):
+    by_date = {r["date"]: r["value"] for r in fx_rows}
+    dates = sorted(by_date)
+
+    def get(date):
+        """Latest FRED USD/INR on or before date, if no older than FX_MAX_FILL_DAYS."""
+        lo, hi = 0, len(dates)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if dates[mid] <= date:
+                lo = mid + 1
+            else:
+                hi = mid
+        if lo == 0:
+            return None, None
+        d = dates[lo - 1]
+        age = (dt.date.fromisoformat(date) - dt.date.fromisoformat(d)).days
+        return (by_date[d], d) if age <= FX_MAX_FILL_DAYS else (None, None)
+
+    return get
+
+
+def write_table(con, name, rows, *, replace=True):
+    if not rows:
+        return
+    cols = list(rows[0].keys())
+    q = [f'"{c}"' for c in cols]
+    if replace:
+        con.execute(f"DROP TABLE IF EXISTS {name}")
+    con.execute(f"CREATE TABLE IF NOT EXISTS {name} ({', '.join(q)})")
+    con.executemany(
+        f"INSERT INTO {name} ({', '.join(q)}) VALUES ({', '.join('?' * len(cols))})",
+        [tuple(r[c] for c in cols) for r in rows],
+    )
+
+
+def export_csv(name, rows):
+    EXPORTS.mkdir(parents=True, exist_ok=True)
+    with open(EXPORTS / f"{name}.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+
+
+def main():
+    duties, tariffs = load_duties(), load_tariffs()
+
+    log("collect: world gold (xaus: COMEX front-month archive before first_party_from, spot after)")
+    gold, first_party_from = xaus.history(1825)
+    live = xaus.spot()
+    log("collect: FRED drivers")
+    drivers = {sid: fred.series(sid) for sid in fred.SERIES}
+    log("collect: CFTC gold positioning")
+    cot = cftc.gold_positions()
+    log("collect: IBJA reference (internal validation only)")
+    try:
+        ibja_hist, ibja_today = ibja_reference.recent_rates()
+    except Exception as e:  # validation source must never break the pipeline
+        log(f"  IBJA reference unavailable: {e}")
+        ibja_hist, ibja_today = [], None
+
+    # --- compute Indian rates per gold trading day
+    fx_get = fx_lookup(drivers["DEXINUS"])
+    today = dt.date.today().isoformat()
+    rates, skipped = [], 0
+    for g in gold:
+        fx, fx_date = fx_get(g["date"])
+        fx_source, fx_observed = "FRED DEXINUS", fx_date
+        if fx_date and fx_date != g["date"]:
+            fx_source = f"FRED DEXINUS (carried from {fx_date})"
+        if g["date"] >= today or (fx is None and g["date"] == gold[-1]["date"]):
+            if live["fx_stale"]:
+                log("  WARNING: xaus FX is stale (static fallback); today's rupee rate not trusted")
+            else:
+                fx, fx_source, fx_observed = live["usd_inr"], f"xaus live ({live['fx_source']})", g["date"]
+        if fx is None:
+            skipped += 1
+            continue
+        r = india_rate(g["date"], g["usd_oz"], fx, duties, tariffs)
+        r["gold_basis"] = "spot" if first_party_from and g["date"] >= first_party_from else "COMEX front-month (archive)"
+        r["fx_source"] = fx_source
+        r["fx_observed_on"] = fx_observed
+        rates.append(r)
+    log(f"compute: {len(rates)} daily rates ({skipped} days skipped: no FX within {FX_MAX_FILL_DAYS} days)")
+
+    moves = []
+    for a, b in zip(rates, rates[1:]):
+        m = decompose(a, b)
+        # The rupee part is only a one-day effect when both days have their own FX reading
+        # from the same source; otherwise it covers every day since the last real reading.
+        same_day_fx = a["fx_observed_on"] == a["date"] and b["fx_observed_on"] == b["date"]
+        same_source = a["fx_source"].split(" (")[0] == b["fx_source"].split(" (")[0]
+        m["rupee_effect_since"] = a["date"] if (same_day_fx and same_source) else a["fx_observed_on"]
+        m["rupee_effect_is_one_day"] = same_day_fx and same_source
+        moves.append(m)
+
+    # --- validate against IBJA (internal), using every reference day collected so far
+    if DB.exists():
+        with sqlite3.connect(DB) as c0:
+            try:
+                prior = [dict(zip(("date", "g999", "g916", "g750"), r))
+                         for r in c0.execute('SELECT date, g999, g916, g750 FROM reference_ibja')]
+            except sqlite3.OperationalError:
+                prior = []
+        ibja_hist = sorted(({r["date"]: r for r in prior} | {r["date"]: r for r in ibja_hist}).values(),
+                           key=lambda r: r["date"])
+    by_date = {r["date"]: r for r in rates}
+    checks = []
+    for ref in ibja_hist:
+        c = by_date.get(ref["date"])
+        if not c:
+            continue
+        for k, col in (("24k", "g999"), ("22k", "g916"), ("18k", "g750")):
+            comp = c[f"{k}_ex_gst_10g"]
+            checks.append({
+                "date": ref["date"], "karat": k, "computed": comp, "ibja": ref[col],
+                "gap_pct": round(100 * (ref[col] - comp) / comp, 3),
+            })
+    gaps24 = [abs(x["gap_pct"]) for x in checks if x["karat"] == "24k"]
+    gate = None
+    if gaps24:
+        med = statistics.median(gaps24)
+        gate = {"days": len(gaps24), "median_abs_gap_pct": round(med, 3),
+                "max_abs_gap_pct": round(max(gaps24), 3), "passed": med <= VALIDATION_GATE_PCT}
+
+    # --- store
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(DB)
+    write_table(con, "gold_spot_usd", gold)
+    driver_rows = [{"series": s, "date": r["date"], "value": r["value"]} for s, rs in drivers.items() for r in rs]
+    write_table(con, "drivers_fred", driver_rows)
+    write_table(con, "cftc_gold", cot)
+    write_table(con, "india_rate", rates)
+    write_table(con, "daily_move", moves)
+    # internal only, never exported; accumulates across runs (homepage shows ~4 days)
+    try:
+        old = [dict(zip(("date", "g999", "g916", "g750"), r))
+               for r in con.execute('SELECT date, g999, g916, g750 FROM reference_ibja')]
+    except sqlite3.OperationalError:
+        old = []
+    merged = {r["date"]: r for r in old} | {r["date"]: r for r in ibja_hist}
+    write_table(con, "reference_ibja", sorted(merged.values(), key=lambda r: r["date"]))
+    write_table(con, "validation_ibja", checks)
+    write_table(con, "run_log", [{"run_at": dt.datetime.now().isoformat(timespec="seconds"),
+                                  "rates": len(rates), "first": rates[0]["date"], "last": rates[-1]["date"],
+                                  "gate": str(gate)}], replace=False)
+    con.commit()
+    con.close()
+
+    # public exports: our computed data and US-government data only.
+    # Not exported: raw gold USD series (archive part is COMEX/Yahoo-sourced), VIX (CBOE copyright).
+    export_csv("india_rate", [{k: v for k, v in r.items() if k != "usd_oz"} for r in rates])
+    export_csv("daily_move", moves)
+    export_csv("drivers_fred", [r for r in driver_rows if r["series"] not in PRIVATE_SERIES])
+    export_csv("cftc_gold", cot)
+
+    latest, move = rates[-1], moves[-1]
+    print(f"Latest ({latest['date']}): 24K Rs {latest['24k_ex_gst_10g']:,.0f}/10g ex-GST, "
+          f"Rs {latest['24k_with_gst_10g']:,.0f} with GST | 22K Rs {latest['22k_ex_gst_10g']:,.0f} | "
+          f"18K Rs {latest['18k_ex_gst_10g']:,.0f}  (spot ${latest['usd_oz']}, USD/INR {latest['usd_inr']}, "
+          f"duty {latest['duty_pct']}% on {latest['duty_basis']})")
+    print("Per gram (Rs):  " + " | ".join(
+        f"{k.upper()} {latest[f'{k}_ex_gst_1g']:,.0f} ex-GST / {latest[f'{k}_with_gst_1g']:,.0f} with GST"
+        for k in ("24k", "22k", "18k")))
+    print(f"Move vs previous day: {move}")
+    if ibja_today:
+        print(f"IBJA today PM (internal check): 999 Rs {ibja_today['g999_pm']:,} | 916 Rs {ibja_today['g916_pm']:,}")
+    print(f"Validation gate vs IBJA (last ~30 days): {gate}")
+    return 0 if (gate is None or gate["passed"]) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
