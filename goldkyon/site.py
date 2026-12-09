@@ -180,12 +180,12 @@ def both(with_v, ex_v, cls=""):
 
 def page(title, body, active):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if href == active else ""}>{label}</a>'
-                  for href, label in (("index.html", "Today"), ("how-it-works.html", "How it works")))
+                  for href, label in (("/", "Today"), ("how-it-works.html", "How it works")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="Today's gold rate in India for 24K, 22K and 18K per gram, why it moved, and tomorrow's likely range.">
 <link rel="stylesheet" href="style.css"></head><body>
-<header><a class="brand" href="index.html">Gold<span>Kyon</span></a><nav>{nav}</nav></header>
+<header><a class="brand" href="/">Gold<span>Kyon</span></a><nav>{nav}</nav></header>
 <main>{body}</main>
 <footer>Information only, not investment advice. Rates are indicative: computed from the world gold price, the rupee rate and India's import duty.
 Jewellers add their own margin, GST and making charges. Forecast ranges are probabilities and will sometimes be wrong.
@@ -196,6 +196,7 @@ Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-
 def home(d):
     r, prev, mv, fc = d["rates"], d["previous_rates"], d["move"], d["forecast"]
     offs = board_offsets(d)
+    vs_label = day(mv["compared_to"], "%a %-d %b") + ("" if mv["basis"] == "published" else " (recalculated)")
     cards = []
     for k, name, purity in KARATS:
         now, before = r[k], prev[k]
@@ -211,7 +212,7 @@ def home(d):
         cards.append(f"""<div class="rate"><div class="k">{name}</div><div class="p">{purity}</div>
 <div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
 <div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']))} per 10 g ·
-<span class="{cls}">{both(signed_inr(chg_w), signed_inr(chg_x))}</span> vs previous day</div>{board}</div>""")
+<span class="{cls}">{both(signed_inr(chg_w), signed_inr(chg_x))}</span> vs {vs_label}</div>{board}</div>""")
 
     since = "" if mv["rupee_effect_is_one_day"] else f" (since {day(mv['rupee_effect_since'], '%-d %b')})"
     rows = [("World gold price", mv["from_world_gold"]), (f"Rupee vs dollar{since}", mv["from_rupee"]),
@@ -247,7 +248,7 @@ def home(d):
 <div class="toggle"><button data-gst="with" class="on">With 3% GST</button><button data-gst="ex">Before GST</button></div>
 <div class="rates">{''.join(cards)}</div>
 
-<h2>Why it moved</h2>
+<h2>Why it moved since {day(mv['compared_to'], '%a %-d %b')}</h2>
 <div class="card"><p style="margin-top:0">{esc(lead)}</p><div class="why">{why}</div>
 <p class="note">Inputs: rupee {inputs['usd_inr']:.2f} per dollar ({esc(fx_label(inputs['fx_source']))}); import duty {inputs['duty_pct']:g}% on the {esc(inputs['duty_basis'])}{f" of ${inputs['tariff_usd_10g']:,.0f} per 10 g" if inputs['tariff_usd_10g'] else ""}.</p></div>
 
@@ -264,7 +265,7 @@ We do not predict up or down: in the same test no model beat simply guessing, so
 <h2>Last 12 months</h2>
 <div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">24K per gram with GST. The bar at the right is the next-day range.</p></div>
 """
-    return page("Gold rate today in India: 24K, 22K, 18K per gram | GoldKyon", body, "index.html")
+    return page("Gold rate today in India: 24K, 22K, 18K per gram | GoldKyon", body, "/")
 
 
 def how(d):

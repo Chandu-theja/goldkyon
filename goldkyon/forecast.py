@@ -21,11 +21,14 @@ import statistics
 from pathlib import Path
 
 from . import model as M
-from .pricing import GST_PCT, PURITY, india_rate, load_duties, load_tariffs
+from .pricing import GST_PCT, PURITY, decompose, india_rate, load_duties, load_tariffs
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "goldkyon.sqlite"
 LOG = ROOT / "data" / "forecast_log.csv"
+PUBLISHED = ROOT / "data" / "published_rates.csv"
+PUB_FIELDS = ["base_date", "run_at_utc", "usd_oz", "usd_inr", "duty_pct", "tariff_usd_10g",
+              "world_value_inr_10g", "24k_ex_gst_10g"]
 OUT = ROOT / "data" / "exports" / "latest.json"
 MODEL_VERSION = "range-ewma-v1"
 LOG_FIELDS = ["run_at_utc", "model_version", "base_date", "target_date", "base_24k_ex_gst_10g",
@@ -136,6 +139,50 @@ def scorecard():
     return {"scored": len(entries), "inside": inside, "entries": entries[-30:]}
 
 
+def published_rows():
+    if not PUBLISHED.exists():
+        return []
+    with open(PUBLISHED) as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        for k in PUB_FIELDS[2:]:
+            r[k] = float(r[k]) if r[k] not in ("", "None") else None
+        r["date"] = r["base_date"]
+    return rows
+
+
+def append_published(latest, run_at):
+    """The rate the site showed for a base date, with the inputs behind it. Append-only,
+    first scheduled run wins: this is what visitors saw, so later rebuilds never change it."""
+    rows = published_rows()
+    if any(r["base_date"] == latest["date"] for r in rows):
+        return False
+    new = not PUBLISHED.exists()
+    with open(PUBLISHED, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=PUB_FIELDS)
+        if new:
+            w.writeheader()
+        w.writerow({"base_date": latest["date"], "run_at_utc": run_at,
+                    **{k: latest[k] for k in PUB_FIELDS[2:]}})
+    return True
+
+
+def compare_with_published(latest, fallback_move, fallback_prev_24k, fallback_prev_date=None):
+    """'vs previous day' = today's rate vs the last rate we actually PUBLISHED for an earlier
+    day, split into world gold / rupee / duty using that run's own inputs. Falls back to the
+    recomputed previous close only before any published snapshot exists."""
+    prior = [r for r in published_rows() if r["base_date"] < latest["date"]]
+    if not prior:
+        m = dict(fallback_move, basis="recomputed",
+                 compared_to=fallback_prev_date or fallback_move["rupee_effect_since"])
+        return m, fallback_prev_24k
+    prev = prior[-1]
+    m = decompose(prev, latest)
+    m.update(basis="published", compared_to=prev["base_date"],
+             rupee_effect_since=prev["base_date"], rupee_effect_is_one_day=True)
+    return m, prev["24k_ex_gst_10g"]
+
+
 def main():
     gold, drivers, cot, rates, moves = _load()
     latest, move = rates[-1], moves[-1]
@@ -168,7 +215,11 @@ def main():
              "high_24k_ex_gst_10g": round(hi, 2), "sigma_pct": round(sig * 100, 3)}
     # Only scheduled GitHub runs write the public track record (manual and local runs never do,
     # so an early manual run can't claim the day's entry).
-    logged = append_log(entry) if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else False
+    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    logged = append_log(entry) if scheduled else False
+    move, prev_24k = compare_with_published(latest, move, rates[-2]["24k_ex_gst_10g"], rates[-2]["date"])
+    if scheduled:
+        append_published(latest, entry["run_at_utc"])
 
     history = [{"date": r["date"], "k24_with_gst_1g": round(r["24k_with_gst_10g"] / 10, 2)}
                for r in rates if r["date"] >= M._shift(base_date, -366)]
@@ -180,7 +231,7 @@ def main():
                    "duty_pct": latest["duty_pct"], "duty_basis": latest["duty_basis"],
                    "tariff_usd_10g": latest["tariff_usd_10g"]},
         "move": move,
-        "previous_rates": karat_table(rates[-2]["24k_ex_gst_10g"]),
+        "previous_rates": karat_table(prev_24k),
         "forecast": {"target_date": target_date, "low": karat_table(lo), "high": karat_table(hi),
                      "sigma_pct": entry["sigma_pct"], "logged": logged},
         "drivers": driver_cards(drivers, base_date),

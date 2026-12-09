@@ -1,0 +1,5 @@
+.venv
+data/raw
+data/*.sqlite
+data/problems.txt
+__pycache__
