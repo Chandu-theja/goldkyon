@@ -117,6 +117,11 @@ def scan_new(spot_usd_10g_on, *, log=print) -> tuple[list[dict], list[str]]:
     state = json.loads(STATE.read_text())
     rows, problems, misses = [], [], 0
     rec_id = state["last_seen_id"]
+    # Health check: the last record we saw must still load. Otherwise CBIC is unreachable or
+    # blocking us, and "no new notices" would be a silent lie.
+    if record(rec_id) is None:
+        return [], [f"CBIC notification service unreachable (could not load record {rec_id}); "
+                    "tariff values not checked this run"]
     while misses < MAX_MISSES:
         rec_id += 1
         time.sleep(PAUSE_S)
