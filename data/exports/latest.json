@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-12-09T19:12:44+00:00",
+ "generated_at_utc": "2026-12-09T19:14:45+00:00",
  "base_date": "2026-12-09",
  "rates": {
   "24k": {
-   "ex_gst_1g": 12793.59,
+   "ex_gst_1g": 12793.6,
    "with_gst_1g": 13177.4,
-   "ex_gst_10g": 127935.93,
-   "with_gst_10g": 131774.01
+   "ex_gst_10g": 127935.96,
+   "with_gst_10g": 131774.04
   },
   "22k": {
    "ex_gst_1g": 11718.93,
    "with_gst_1g": 12070.5,
-   "ex_gst_10g": 117189.31,
-   "with_gst_10g": 120704.99
+   "ex_gst_10g": 117189.34,
+   "with_gst_10g": 120705.02
   },
   "18k": {
-   "ex_gst_1g": 9595.19,
+   "ex_gst_1g": 9595.2,
    "with_gst_1g": 9883.05,
-   "ex_gst_10g": 95951.95,
-   "with_gst_10g": 98830.51
+   "ex_gst_10g": 95951.97,
+   "with_gst_10g": 98830.53
   }
  },
  "inputs": {
@@ -63,44 +63,44 @@
    "24k": {
     "ex_gst_1g": 12544.18,
     "with_gst_1g": 12920.51,
-    "ex_gst_10g": 125441.81,
-    "with_gst_10g": 129205.06
+    "ex_gst_10g": 125441.83,
+    "with_gst_10g": 129205.09
    },
    "22k": {
     "ex_gst_1g": 11490.47,
-    "with_gst_1g": 11835.18,
-    "ex_gst_10g": 114904.69,
-    "with_gst_10g": 118351.83
+    "with_gst_1g": 11835.19,
+    "ex_gst_10g": 114904.72,
+    "with_gst_10g": 118351.86
    },
    "18k": {
     "ex_gst_1g": 9408.14,
     "with_gst_1g": 9690.38,
-    "ex_gst_10g": 94081.35,
-    "with_gst_10g": 96903.79
+    "ex_gst_10g": 94081.38,
+    "with_gst_10g": 96903.82
    }
   },
   "high": {
    "24k": {
     "ex_gst_1g": 13064.41,
     "with_gst_1g": 13456.34,
-    "ex_gst_10g": 130644.05,
-    "with_gst_10g": 134563.37
+    "ex_gst_10g": 130644.08,
+    "with_gst_10g": 134563.4
    },
    "22k": {
     "ex_gst_1g": 11967.0,
-    "with_gst_1g": 12326.0,
-    "ex_gst_10g": 119669.95,
-    "with_gst_10g": 123260.05
+    "with_gst_1g": 12326.01,
+    "ex_gst_10g": 119669.98,
+    "with_gst_10g": 123260.08
    },
    "18k": {
-    "ex_gst_1g": 9798.3,
-    "with_gst_1g": 10092.25,
-    "ex_gst_10g": 97983.04,
-    "with_gst_10g": 100922.53
+    "ex_gst_1g": 9798.31,
+    "with_gst_1g": 10092.26,
+    "ex_gst_10g": 97983.06,
+    "with_gst_10g": 100922.55
    }
   },
   "sigma_pct": 1.583,
-  "logged": true
+  "logged": false
  },
  "drivers": [
   {
