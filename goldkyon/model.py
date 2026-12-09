@@ -240,3 +240,34 @@ def score(bt):
         "band80_coverage_normal": round(statistics.fmean(
             int(b["lo_normal"] <= b["ret"] <= b["hi_normal"]) for b in bt), 3),
     }
+
+
+# ---------------------------------------------------------------- the published INR band
+def backtest_inr(rates, start="2024-01-11"):
+    """Coverage of the band exactly as published: 24K INR rate, gold and rupee EWMA
+    volatility combined through the duty structure, empirical gold quantiles (expanding).
+
+    rates: india_rate rows (date, usd_oz, usd_inr, tariff_usd_10g, world_value_inr_10g,
+    24k_ex_gst_10g), date-ordered. Outcome: log change of the 24K rate to the next row.
+    """
+    vg = vf = None
+    zs, hits, n = [], 0, 0
+    for a, b in zip(rates, rates[1:]):
+        if vg is not None and vf is not None and a["date"] >= start and len(zs) > 250 \
+                and b["date"] not in SPLICE_DATES:
+            zs_sorted = sorted(zs)
+            zlo, zhi = _quantile(zs_sorted, BAND[0]), _quantile(zs_sorted, BAND[1])
+            w = a["world_value_inr_10g"] / a["24k_ex_gst_10g"] if a["tariff_usd_10g"] else 1.0
+            sig = math.sqrt(w * w * vg + vf)
+            out = math.log(b["24k_ex_gst_10g"] / a["24k_ex_gst_10g"])
+            hits += zlo * sig <= out <= zhi * sig
+            n += 1
+        rg = math.log(b["usd_oz"] / a["usd_oz"])
+        rf = math.log(b["usd_inr"] / a["usd_inr"])
+        if b["date"] not in SPLICE_DATES:
+            if vg:
+                zs.append(rg / math.sqrt(vg))
+            vg = rg * rg if vg is None else LAMBDA * vg + (1 - LAMBDA) * rg * rg
+        if rf:  # carried FX days have no new information
+            vf = rf * rf if vf is None else LAMBDA * vf + (1 - LAMBDA) * rf * rf
+    return {"days": n, "coverage": round(hits / n, 3) if n else None}

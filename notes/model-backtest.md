@@ -11,7 +11,8 @@ earlier data; inputs restricted to what was published by 12:00 UTC on the foreca
 | "Always up" accuracy | 55.9% |
 | Std. error of an accuracy figure | 1.8 pts |
 | Brier: model vs rolling base rate | 0.2522 vs 0.2479 (lower is better) |
-| 80% range coverage, empirical-quantile band | **80.1%** |
+| 80% range coverage, empirical-quantile band (world gold, USD) | **80.1%** |
+| 80% range coverage as published (24K rupee rate, 732 days) | **81.8%** |
 | 80% range coverage, normal band | 79.0% |
 
 **Decision (owner, 2026-12-10):** publish the next-day range plus each driver's usual direction

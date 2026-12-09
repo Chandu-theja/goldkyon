@@ -8,7 +8,7 @@ saying "up" (see notes/model-backtest.md). Drivers are shown with the direction 
 usually pushes gold (textbook relationships), not as a prediction.
 
 Every forecast made by the scheduled GitHub run is appended to data/forecast_log.csv
-(committed, append-only, one row per base date, first run wins; local runs never write it). The scorecard is computed only from that log: a forecast is scored
+(committed, append-only, one row per base date, first run wins; manual and local runs never write it). The scorecard is computed only from that log: a forecast is scored
 against the rate the next logged run published for its target date.
 """
 import csv
@@ -21,7 +21,7 @@ import statistics
 from pathlib import Path
 
 from . import model as M
-from .pricing import GST_PCT, PURITY
+from .pricing import GST_PCT, PURITY, india_rate, load_duties, load_tariffs
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "goldkyon.sqlite"
@@ -146,30 +146,36 @@ def main():
     rows = M.build_dataset(gold, drivers, cot)
     bt = M.backtest(rows)
     stats = M.score(bt)
+    inr_bt = M.backtest_inr(rates)
+    stats["inr_band80_days"], stats["inr_band80_coverage"] = inr_bt["days"], inr_bt["coverage"]
     fitted = M.Model().fit([r for r in rows if r["target_up"] is not None and r["ewma_var"]])
 
     # Range: gold and rupee volatility, combined through the duty structure in force
     sig_gold = _ewma_sigma([p for _, p in gold][-260:])
     fx = sorted(drivers["DEXINUS"])
     sig_fx = _ewma_sigma([v for _, v in fx][-260:])
-    L = latest["24k_ex_gst_10g"]
-    w = latest["world_value_inr_10g"] / L if latest["tariff_usd_10g"] else 1.0
+    L_today = latest["24k_ex_gst_10g"]
+    # If CBIC has already notified a new tariff value or duty for the target day, centre on it.
+    duties, tariffs = load_duties(), load_tariffs()
+    L = india_rate(target_date, latest["usd_oz"], latest["usd_inr"], duties, tariffs)["24k_ex_gst_10g"]
+    w = latest["world_value_inr_10g"] / L_today if latest["tariff_usd_10g"] else 1.0
     sig = math.sqrt((w * sig_gold) ** 2 + sig_fx ** 2)
     lo, hi = L * math.exp(fitted.zq[0] * sig), L * math.exp(fitted.zq[1] * sig)
 
     entry = {"run_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
              "model_version": MODEL_VERSION, "base_date": base_date, "target_date": target_date,
-             "base_24k_ex_gst_10g": round(L, 2), "low_24k_ex_gst_10g": round(lo, 2),
+             "base_24k_ex_gst_10g": round(L_today, 2), "low_24k_ex_gst_10g": round(lo, 2),
              "high_24k_ex_gst_10g": round(hi, 2), "sigma_pct": round(sig * 100, 3)}
-    # Only the scheduled GitHub run writes the public track record; local runs never do.
-    logged = append_log(entry) if os.environ.get("GITHUB_ACTIONS") == "true" else False
+    # Only scheduled GitHub runs write the public track record (manual and local runs never do,
+    # so an early manual run can't claim the day's entry).
+    logged = append_log(entry) if os.environ.get("GITHUB_EVENT_NAME") == "schedule" else False
 
     history = [{"date": r["date"], "k24_with_gst_1g": round(r["24k_with_gst_10g"] / 10, 2)}
                for r in rates if r["date"] >= M._shift(base_date, -366)]
     out = {
         "generated_at_utc": entry["run_at_utc"],
         "base_date": base_date,
-        "rates": karat_table(L),
+        "rates": karat_table(L_today),
         "inputs": {"usd_inr": latest["usd_inr"], "fx_source": latest["fx_source"],
                    "duty_pct": latest["duty_pct"], "duty_basis": latest["duty_basis"],
                    "tariff_usd_10g": latest["tariff_usd_10g"]},

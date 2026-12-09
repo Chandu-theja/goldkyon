@@ -122,6 +122,23 @@ def scan_new(spot_usd_10g_on, *, log=print) -> tuple[list[dict], list[str]]:
     if record(rec_id) is None:
         return [], [f"CBIC notification service unreachable (could not load record {rec_id}); "
                     "tariff values not checked this run"]
+    # Second path: CBIC's "latest updates" list names the newest records directly, so a gap
+    # of more than MAX_MISSES ids can't hide a notice.
+    try:
+        latest = _get_json(f"{API}/fetchUpdatesByTaxId/1000002")
+    except Exception:
+        latest = []
+    seen_ids = set()
+    for item in latest:
+        if TITLE_RE.search(item.get("notificationName", "")) and item["id"] > rec_id:
+            rec = record(item["id"])
+            if rec:
+                seen_ids.add(item["id"])
+                log(f"  CBIC (latest list): found {rec['notificationNo']} (id {item['id']})")
+                try:
+                    rows.append(extract(rec, spot_usd_10g_on))
+                except Exception as e:
+                    problems.append(str(e))
     while misses < MAX_MISSES:
         rec_id += 1
         time.sleep(PAUSE_S)
@@ -131,7 +148,7 @@ def scan_new(spot_usd_10g_on, *, log=print) -> tuple[list[dict], list[str]]:
             continue
         misses = 0
         state["last_seen_id"] = rec_id
-        if TITLE_RE.search(rec.get("notificationName", "")):
+        if TITLE_RE.search(rec.get("notificationName", "")) and rec_id not in seen_ids:
             log(f"  CBIC: found {rec['notificationNo']} (id {rec_id})")
             try:
                 rows.append(extract(rec, spot_usd_10g_on))

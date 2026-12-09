@@ -71,11 +71,11 @@ def board_offsets(d):
             if not prior:
                 continue
             ours = hist[prior[-1]] * PURITY[r["karat"]]
-            by_state.setdefault(r["state"], []).append(float(r["board_rate_1g_ex_gst"]) / ours - 1)
+            by_state.setdefault(r["state"], []).append((float(r["board_rate_1g_ex_gst"]) / ours - 1, r["karat"]))
     out = {}
     for state, vals in by_state.items():
-        vals.sort()
-        out[state] = {"premium": vals[len(vals) // 2], "reports": len(vals)}
+        prem = sorted(v for v, _ in vals)
+        out[state] = {"premium": prem[len(prem) // 2], "reports": len(vals), "karats": {kk for _, kk in vals}}
     return out
 
 
@@ -204,8 +204,10 @@ def home(d):
         board = ""
         for state, o in offs.items():
             est = now["ex_gst_1g"] * (1 + o["premium"])
+            src = (f'from {o["reports"]} reported {"/".join(sorted(o["karats"])).upper()} rate{"s" if o["reports"] > 1 else ""}'
+                   + ("" if k in o["karats"] else "; same premium assumed"))
             board = (f'<div class="board">Jeweller board rate, {esc(state)} (estimate): about <b>{inr(est)}</b>/g before GST '
-                     f'(+{o["premium"] * 100:.1f}%, from {o["reports"]} reported rate{"s" if o["reports"] > 1 else ""})</div>')
+                     f'(+{o["premium"] * 100:.1f}%, {src})</div>')
         cards.append(f"""<div class="rate"><div class="k">{name}</div><div class="p">{purity}</div>
 <div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
 <div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']))} per 10 g ·
@@ -251,7 +253,8 @@ def home(d):
 
 <h2>Next trading day ({day(fc['target_date'], '%a %-d %b')}): likely range</h2>
 <div class="fc">{fcs}</div>
-<p class="note">On about 8 of every 10 days the rate lands inside this range: in a test on {bt['test_days']} past days it held {bt['band80_coverage_empirical'] * 100:.0f}% of the time.
+<p class="note">The range is built to catch the next day's rate about 8 times in 10.
+Tested exactly as published (rupee 24K rate, {bt['inr_band80_days']} days): it held {bt['inr_band80_coverage'] * 100:.0f}% of the time.
 We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend. {live}</p>
 
 <h2>What's pushing gold this week</h2>
@@ -280,7 +283,8 @@ def how(d):
 <h2>The forecast</h2>
 <div class="card"><p style="margin-top:0">We publish a likely range for the next trading day, sized from how much gold and the rupee have been moving recently, and widened for gold's occasional big jumps.</p>
 <table><tr><th>Tested on {bt['test_days']} days ({day(bt['test_from'], '%b %Y')} – {day(bt['test_to'], '%b %Y')})</th><th>Result</th></tr>
-<tr><td>Range should hold 80% of the time</td><td>held {bt['band80_coverage_empirical'] * 100:.1f}%</td></tr>
+<tr><td>Range should hold 80% of the time (rupee 24K rate, as published, {bt['inr_band80_days']} days)</td><td>held {bt['inr_band80_coverage'] * 100:.1f}%</td></tr>
+<tr><td>Same range method on the world gold price in dollars</td><td>held {bt['band80_coverage_empirical'] * 100:.1f}%</td></tr>
 <tr><td>Up/down model, right</td><td>{bt['accuracy_model'] * 100:.1f}%</td></tr>
 <tr><td>Always guessing "up", right</td><td>{bt['accuracy_always_up'] * 100:.1f}%</td></tr></table>
 <p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened.</p></div>
