@@ -1,0 +1,11 @@
+label,price_inr_per_g,ibja_dates,source
+SGB 2022-23 Series I issue,5091,2022-06-15;2022-06-16;2022-06-17,RBI/MoF press release (issue price before online discount)
+SGB 2023-24 Series I issue,5926,2023-06-14;2023-06-15;2023-06-16,RBI press release
+SGB 2023-24 Series II issue,5923,2023-09-06;2023-09-07;2023-09-08,RBI press release
+SGB 2023-24 Series III issue,6199,2023-12-13;2023-12-14;2023-12-15,RBI press release (6149 online + 50 discount)
+SGB 2023-24 Series IV issue,6263,2024-02-07;2024-02-08;2024-02-09,RBI press release
+SGB redemption 2025-09-17,11003,2025-09-12;2025-09-15;2025-09-16,RBI press release
+SGB redemption 2025-10-30,11992,2025-10-27;2025-10-28;2025-10-29,RBI press release
+SGB redemption 2025-12-10,12827,2025-12-05;2025-12-08;2025-12-09,RBI press release prid=61784 (dates stated)
+SGB redemption 2025-12-11,12801,2025-12-08;2025-12-09;2025-12-10,RBI press release
+SGB redemption 2025-12-16,13152,2025-12-11;2025-12-12;2025-12-15,RBI press release

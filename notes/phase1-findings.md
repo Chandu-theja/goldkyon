@@ -23,9 +23,19 @@
 5. **Duty rows marked `partial`** (2024 split, 2026 hike): read the CBIC notifications.
 6. **State offsets not measured.** No free, licensable state data. Deferred to visitor reports.
 
-## Before the backtest relies on pre-2026 data
-- Check computed rates against RBI Sovereign Gold Bond issue/redemption prices (official,
-  IBJA-derived, many dates 2021–26), one per duty regime at least.
+## Historical check against RBI Sovereign Gold Bond prices (done 2026-12-10)
+`python -m goldkyon.validate_sgb`, 10 official SGB prices (issue 2022–24, redemption 2025):
+
+| Duty period | References | Mean gap (SGB vs ours) | Range |
+|---|---|---|---|
+| 10.75% (2022) | 1 | −0.25% | — |
+| 15% (2023–24) | 4 | −0.61% | −0.23% to −0.86% |
+| 6% (2025) | 5 | −1.09% | −0.31% to −1.40% |
+
+Our history sits 0.2–1.4% above the official IBJA-based price in every duty period: expected,
+because pre-2026-11 history is COMEX futures (above spot) and our close is later than IBJA's.
+No duty-period error. Prices come from RBI/MoF press releases as found by search; the IBJA date
+windows for some tranches follow the published three-business-day rule rather than a stated list.
 
 ## Next
 - Daily schedule at ~17:30 IST (GitHub Actions on a public repo = free) — needs a GitHub repo + push.

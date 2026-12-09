@@ -6,6 +6,8 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 ## 2026-12-10
 
 ### Added
+- Historical check against 10 RBI Sovereign Gold Bond prices across all three duty periods
+  (`goldkyon.validate_sgb`, `config/sgb_reference.csv`): our history is 0.2–1.4% above, as expected.
 - Deployed to Vercel: https://goldkyon.vercel.app (team `dharsangroups`, project `goldkyon`,
   static `site/` via `vercel.json`). Automatic deploys from git are pending repo access for the
   Vercel GitHub app (see PROJECT.md §7).

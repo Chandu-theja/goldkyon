@@ -84,6 +84,7 @@ Rejected: MetalCharts (terms), Yahoo Finance (no redistribution), Stooq (bot wal
 | Next-day 80% range, 24K rupee rate as published (732 days, 2024–2026) | held **81.8%** |
 | Same method on world gold in USD | held 80.1% |
 | Up/down model | 51.8% right vs 55.9% for always "up" → not published |
+| Our history vs RBI Sovereign Gold Bond prices (10 dates, 2022–2025, all three duty periods) | ours 0.2–1.4% higher, as expected from the futures history and later close |
 | Jeweller board rate vs our rate | +1.9% (1 report: Chennai 22K, 2026-12-10) |
 
 Live track record: `data/forecast_log.csv`, scored on the site from the first scheduled run
@@ -104,13 +105,11 @@ Live track record: `data/forecast_log.csv`, scored on the site from the first sc
    hike) against the CBIC notification text.
 
 ### Engineering (no owner action needed)
-5. Check older history against RBI Sovereign Gold Bond issue prices (one per duty period) before using
-   pre-2026 rupee levels anywhere.
-6. Snapshot live spot at ~11:30 UTC to line up with IBJA's afternoon rate (removes the timing gap).
-7. "Report your local rate" form on the site (needs a small backend: Vercel Function + database).
-8. State pages (one per state) once there are board-rate reports for them.
-9. Geopolitical Risk index and GDELT news tone as extra drivers; a "today's headlines" panel.
-10. Price alerts (WhatsApp/email), silver, regional languages.
+5. Snapshot live spot at ~11:30 UTC to line up with IBJA's afternoon rate (removes the timing gap).
+6. "Report your local rate" form on the site (needs a small backend: Vercel Function + database).
+7. State pages (one per state) once there are board-rate reports for them.
+8. Geopolitical Risk index and GDELT news tone as extra drivers; a "today's headlines" panel.
+9. Price alerts (WhatsApp/email), silver, regional languages.
 
 ## 8. Where things are
 
