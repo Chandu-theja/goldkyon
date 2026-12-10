@@ -6,6 +6,8 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 ## 2026-12-10
 
 ### Added
+- First Tirupati board-rate report: 22K Rs 12,050/g before GST (owner). The Tirupati estimate now
+  uses Tirupati's own premium instead of Chennai's.
 - Site centred on Tirupati: "Gold rate in Tirupati today" with an estimated Tirupati jeweller
   board rate (22K first). Until a Tirupati report exists it uses the premium seen elsewhere, and
   says so; visitors can report a board rate through a pre-filled GitHub issue.

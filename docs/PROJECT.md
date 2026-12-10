@@ -101,8 +101,8 @@ Live track record: `data/forecast_log.csv`, scored on the site from the first sc
 1. **Buy the domain** if wanted (goldkyon.in, about ₹500–900/year) and add it in Vercel.
 2. **More jeweller board-rate reports** (any state, any karat) → add rows to
    `config/board_rate_reports.csv`. One report is a thin basis for the estimate.
-3. **Tirupati board rates.** The Tirupati estimate uses the Chennai premium until someone reports
-   a Tirupati board rate (link on the site, or add a row to `config/board_rate_reports.csv`).
+3. **Keep Tirupati board rates coming.** One report so far (22K Rs 12,050, 2026-12-10); a few more
+   on different days make the estimate steadier.
 4. **Confirm two duty rows** marked `partial` in `config/duty_history.csv` (Jul 2024 split, May 2026
    hike) against the CBIC notification text.
 
