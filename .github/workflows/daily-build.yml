@@ -1,11 +1,13 @@
 name: daily-build
 
 # Weekdays only (gold markets and IBJA):
-#   03:30 UTC = 09:00 IST  morning refresh (rates, range; never writes the forecast log)
-#   12:00 UTC = 17:30 IST  evening run, after IBJA's afternoon rate (logs the scored forecast)
+#   hourly 03:30-15:30 UTC = 09:00-21:00 IST  live refresh; the first run before 10:30 IST logs the
+#                                             board-rate estimates; never writes the forecast log
+#   12:00 UTC = 17:30 IST                     evening run, after IBJA's afternoon rate (logs the
+#                                             scored forecast)
 on:
   schedule:
-    - cron: "30 3 * * 1-5"
+    - cron: "30 3-15 * * 1-5"
     - cron: "0 12 * * 1-5"
   workflow_dispatch:
 
@@ -48,7 +50,7 @@ jobs:
 
       - name: Forecast
         env:
-          RUN_SLOT: ${{ github.event.schedule == '30 3 * * 1-5' && 'morning' || 'evening' }}
+          RUN_SLOT: ${{ github.event.schedule == '0 12 * * 1-5' && 'evening' || 'intraday' }}
         run: python -m goldkyon.forecast
 
       - name: Website

@@ -5,6 +5,14 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-10
 
+### Changed (night)
+- Site refreshes **every hour, 09:00-21:00 IST** on weekdays (plus the 17:30 IST evening run that
+  logs the scored forecast). Board-rate estimates are logged by the first run of the day and never
+  after 10:30 IST, so they always come before shops announce.
+- Forecast section now states how much the 22K rate really moves (median about Rs 128 a day; Rs 10
+  or less on only 4% of days), so visitors see why a next-day call to the rupee isn't possible.
+  Decided with the owner: precision goes into today's board rate, not tomorrow's.
+
 ### Added (evening)
 - GRT & Khazana (Chennai) board rate as a second tracked place: report 22K Rs 12,025 (both
   websites, 10 Dec evening) added and the earlier Rs 12,010 report marked as GRT/Khazana.

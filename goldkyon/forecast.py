@@ -215,6 +215,12 @@ def main():
     inr_bt = M.backtest_inr(rates)
     stats["inr_band80_days"], stats["inr_band80_coverage"] = inr_bt["days"], inr_bt["coverage"]
     stats["inr_band50_coverage"] = M.backtest_inr(rates, band=M.BAND50)["coverage"]
+    # How much the 22K rate really moves day to day (last ~year): shown so visitors see why no one
+    # can call tomorrow to the rupee.
+    m22 = sorted(abs(b["24k_ex_gst_10g"] - a["24k_ex_gst_10g"]) * 0.0916 for a, b in zip(rates[-261:], rates[-260:]))
+    stats["move22_days"] = len(m22)
+    stats["move22_median_1g"] = round(statistics.median(m22))
+    stats["move22_within10_share"] = round(sum(x <= 10 for x in m22) / len(m22), 3)
     fitted = M.Model().fit([r for r in rows if r["target_up"] is not None and r["ewma_var"]])
 
     # Range: gold and rupee volatility, combined through the duty structure in force
@@ -240,15 +246,18 @@ def main():
     scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
     # The scored forecast comes only from the evening run (17:30 IST), the timing the range was
     # tested at; the 09:00 IST morning run refreshes rates and the range but never logs.
-    evening = os.environ.get("RUN_SLOT", "evening") != "morning"
+    evening = os.environ.get("RUN_SLOT", "evening") == "evening"
     logged = append_log(entry) if (scheduled and evening) else False
     move, prev_24k = compare_with_published(latest, move, rates[-2]["24k_ex_gst_10g"], rates[-2]["date"])
     if scheduled:
         append_published(latest, entry["run_at_utc"])
     rate24 = {r["date"]: r["24k_ex_gst_10g"] / 10 for r in rates}
     # The board-rate estimate is logged only by the 09:00 IST run, before associations announce.
+    # Board-rate estimates are logged by the first hourly run of the day, and only before
+    # 10:30 IST (05:00 UTC), i.e. before associations announce: a late run never logs.
+    now_utc = dt.datetime.now(dt.timezone.utc)
     board_logged = (board.append_estimates(base_date, rate24, entry["run_at_utc"])
-                    if scheduled and not evening else [])
+                    if scheduled and not evening and now_utc.hour < board.LOG_BEFORE_UTC_HOUR else [])
 
     history = [{"date": r["date"], "k24_with_gst_1g": round(r["24k_with_gst_10g"] / 10, 2)}
                for r in rates if r["date"] >= M._shift(base_date, -366)]

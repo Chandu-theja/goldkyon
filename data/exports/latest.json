@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-10T12:11:27+00:00",
+ "generated_at_utc": "2026-12-10T12:18:11+00:00",
  "base_date": "2026-12-10",
  "rates": {
   "24k": {
@@ -222,7 +222,10 @@
   "band80_coverage_normal": 0.791,
   "inr_band80_days": 733,
   "inr_band80_coverage": 0.82,
-  "inr_band50_coverage": 0.514
+  "inr_band50_coverage": 0.514,
+  "move22_days": 260,
+  "move22_median_1g": 128,
+  "move22_within10_share": 0.042
  },
  "scorecard": {
   "scored": 0,

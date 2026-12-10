@@ -285,7 +285,7 @@ def home(d):
                 + " · ".join(f"{esc(lb)} {inr(lo)} – {inr(hi)}" for lb, lo, hi in board_ranges) + "</p>") if board_ranges else ""
     body = f"""
 <h1>Gold rate in {CITY} today</h1>
-<p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}.</p>
+<p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}. Refreshed every hour, 9 AM to 9 PM, Monday to Friday.</p>
 {hero}
 <h2>Market rate (same across India)</h2>
 <p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.
@@ -302,6 +302,8 @@ Shop boards (GRT, Khazana and others) show this plus their association's margin,
 {board_fc}
 <p class="note">The main range is where the next day's rate is most likely to land: about 1 day in 2 (it held {bt['inr_band50_coverage'] * 100:.0f}% of {bt['inr_band80_days']} past days).
 The wider range catches it about 8 times in 10 (held {bt['inr_band80_coverage'] * 100:.0f}%).
+How much gold really moves: over the last {bt['move22_days']} trading days the 22K rate changed by about {inr(bt['move22_median_1g'])} a day (median), and by ₹10 or less on only {bt['move22_within10_share'] * 100:.0f}% of days.
+So no one can call tomorrow to the rupee; a range is the honest answer. What we can pin down closely is <b>today's</b> board rate, before shops announce it (see the track records above).
 We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend. {live}</p>
 
 <h2>What's pushing gold this week</h2>

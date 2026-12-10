@@ -4,7 +4,7 @@ The board rate a jewellers' association announces is (roughly) our market rate p
 We learn each place's margin from board rates people report (config/board_rate_reports.csv) and
 apply it to today's market rate, and to tomorrow's forecast range.
 
-Track record: the 09:00 IST scheduled run writes its estimate for every place to
+Track record: the first hourly scheduled run of the day (09:00 IST, and never after 10:30 IST) writes its estimate for every place to
 data/board_estimate_log.csv (append-only, first morning run per date and place wins) using only
 reports dated BEFORE that day, so a same-day report can never leak into the estimate it is scored
 against. Each later report for that date and place scores it.
@@ -20,6 +20,7 @@ REPORTS = ROOT / "config" / "board_rate_reports.csv"
 LOG = ROOT / "data" / "board_estimate_log.csv"
 LOG_FIELDS = ["date", "run_at_utc", "city", "premium_pct", "basis",
               "est_22k_1g_ex_gst", "est_24k_1g_ex_gst", "est_18k_1g_ex_gst"]
+LOG_BEFORE_UTC_HOUR = 5  # 10:30 IST
 GOOD_WITHIN_INR = 40  # "close" for the scorecard: association rounding alone is ~Rs 10-30
 
 # (key = city in reports and in the log, state, label shown on the site)

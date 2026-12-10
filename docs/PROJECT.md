@@ -32,6 +32,7 @@ A free public website, centred on **Tirupati**, that tells anyone:
 | 12-10 | Site designed for Tirupati | Headline is the estimated Tirupati 22K board rate; 22K listed first. |
 | 12-10 | Log the 9 AM estimate vs the board rate | Public track record of the Tirupati estimate (§6). |
 | 12-10 | Track GRT & Khazana (Chennai) as well | Second board-rate box with today's estimate, tomorrow's range and its own 9 AM track record. |
+| 12-10 | Quality over false precision | ±₹10 next-day calls are impossible (22K moves ~₹128/day; ≤₹10 on 4% of days). Precision goes into today's board rate (tracked publicly); site refreshes hourly. |
 | 12-10 | Don't use Goodreturns data | Their terms forbid copying or republishing; their Tirupati page shows the India figures. |
 
 ## 3. What has been built
@@ -58,7 +59,7 @@ A free public website, centred on **Tirupati**, that tells anyone:
 ### Phase 3 — Tirupati and live operation (12-10)
 - **Vercel**: team `dharsangroups`, project `goldkyon`, static `site/` via `vercel.json`, connected
   to the GitHub repo (auto-deploy on every push).
-- **Two runs a day** (see §4); the page shows when it was last updated.
+- **Hourly refresh 09:00–21:00 IST** plus the 17:30 evening run (see §4); the page shows when it was last updated.
 - **Tirupati headline**: estimated jeweller board rate = market rate + the margin learned from
   reported Tirupati board rates (first report: 22K ₹12,050, 12-10 → +1.6%). Falls back to the state's,
   then any reported margin, and says so on the page.
@@ -74,7 +75,7 @@ A free public website, centred on **Tirupati**, that tells anyone:
 
 | Time (IST, Mon–Fri) | Run | Does |
 |---|---|---|
-| 09:00 | Morning | Fresh rates, range, drivers; **logs the Tirupati and GRT & Khazana board-rate estimates**. Never writes the forecast log. |
+| 09:00–21:00, hourly | Live refresh | Fresh rates, range, drivers. The first run of the day (09:00, never after 10:30) **logs the Tirupati and GRT & Khazana board-rate estimates**. Never writes the forecast log. |
 | 17:30 | Evening | Same, after IBJA's afternoon rate; **logs the scored forecast** (the timing the range was tested at). |
 | Any push | Vercel | Redeploys the site within about a minute. |
 
@@ -156,7 +157,7 @@ board rate on X of Y days" with a day-by-day table.
 | `data/exports/` | Public CSV/JSON |
 | `data/*_log.csv`, `data/published_rates.csv` | Append-only public records (§6) |
 | `notes/` | Phase 1 findings, model backtest |
-| `.github/workflows/daily-build.yml` | Twice-daily schedule |
+| `.github/workflows/daily-build.yml` | Hourly + evening schedule |
 | `vercel.json` | Static hosting config |
 
 Run locally: see the README. Local preview: `python3 -m http.server -d site 8765`.
