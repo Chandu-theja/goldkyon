@@ -169,7 +169,7 @@ document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()
 
 def both(with_v, ex_v, cls=""):
     """A number that flips between with-GST and before-GST with the toggle."""
-    return f'<span class="{cls}" data-with="{esc(with_v)}" data-ex="{esc(ex_v)}">{esc(with_v)}</span>'
+    return f'<span class="{cls}" data-with="{esc(with_v)}" data-ex="{esc(ex_v)}">{esc(ex_v)}</span>'
 
 
 def updated_ist(iso_utc):
@@ -233,7 +233,7 @@ def home(d):
 
     fcs = "".join(f"""<div class="rate"><div class="k">{name}</div>
 <div class="v" style="font-size:20px">{both(inr(fc['likely_low'][k]['with_gst_1g']), inr(fc['likely_low'][k]['ex_gst_1g']))} – {both(inr(fc['likely_high'][k]['with_gst_1g']), inr(fc['likely_high'][k]['ex_gst_1g']))}</div>
-<div class="sub">per gram, <span class="gstlabel">with 3% GST</span></div>
+<div class="sub">per gram, <span class="gstlabel">before GST</span></div>
 <div class="sub wide">Wider range: {both(inr(fc['low'][k]['with_gst_1g']), inr(fc['low'][k]['ex_gst_1g']))} – {both(inr(fc['high'][k]['with_gst_1g']), inr(fc['high'][k]['ex_gst_1g']))}</div></div>""" for k, name, _ in KARATS)
     bt = d["backtest"]
     sc = d["scorecard"]
@@ -267,8 +267,9 @@ Seen a {CITY} board rate today? <a href="{REPORT_URL}">Report it</a> and this ge
 <p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}.</p>
 {hero}
 <h2>Market rate (same across India)</h2>
-<p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty. Jewellers in {CITY} price from this.</p>
-<div class="toggle"><button data-gst="with" class="on">With 3% GST</button><button data-gst="ex">Before GST</button></div>
+<p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.
+Shop boards (GRT, Khazana and others) show this plus their association's margin, usually 1–2%: that is the {CITY} figure above.</p>
+<div class="toggle"><button data-gst="ex" class="on">Before GST (as on jewellers' boards)</button><button data-gst="with">With 3% GST</button></div>
 <div class="rates">{''.join(cards)}</div>
 
 <h2>Why it moved since {day(mv['compared_to'], '%a %-d %b')}</h2>

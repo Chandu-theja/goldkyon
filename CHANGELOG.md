@@ -5,6 +5,12 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-10
 
+### Changed
+- Prices now show **before GST** by default, the way jewellers' boards show them (the GST toggle
+  is still there). Market-rate section explains that shop boards add a 1–2% association margin.
+  Reason: visitors compared our with-GST 22K (Rs 12,218) with GRT/Khazana's board rate
+  (Rs 12,025, before GST) and saw a mismatch that was only GST plus margin.
+
 ### Added
 - `docs/PROJECT.md` rewritten for the current state: Tirupati focus, twice-daily schedule,
   how the board-rate estimate works, track-record files, decisions log. README gains a
