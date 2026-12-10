@@ -11,12 +11,14 @@ import html
 import json
 from pathlib import Path
 
+from . import board
+
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "exports" / "latest.json"
 REPORTS = ROOT / "config" / "board_rate_reports.csv"
 OUT = ROOT / "site"
 KARATS = [("22k", "22K", "91.6%, most jewellery"), ("24k", "24K", "99.9% pure"), ("18k", "18K", "75%, studded jewellery")]
-CITY, CITY_STATE = "Tirupati", "Andhra Pradesh"
+CITY, CITY_STATE = board.CITY, board.CITY_STATE
 REPORT_URL = ("https://github.com/Chandu-theja/goldkyon/issues/new?title=Tirupati+board+rate"
               "&body=Date%3A%0AShop+or+area%3A%0AKarat+(22K%2F24K%2F18K)%3A%0ABoard+rate+per+gram+before+GST%3A")
 PURITY = {"24k": 1.0, "22k": 0.916, "18k": 0.75}
@@ -62,33 +64,8 @@ def esc(s):
 
 # ------------------------------------------------------------------ board-rate estimates
 def city_premium(d):
-    """Jeweller board-rate premium for CITY: its own reports, else its state's, else all reports.
-    Returns (premium, label explaining the basis) or None when there are no reports at all."""
-    if not REPORTS.exists():
-        return None
-    hist = {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]}
-    dates = sorted(hist)
-    with open(REPORTS) as f:
-        reports = list(csv.DictReader(f))
-    for scope, pick in ((CITY, lambda r: r["city"] == CITY), (CITY_STATE, lambda r: r["state"] == CITY_STATE),
-                        (None, lambda r: True)):
-        prem = []
-        for r in filter(pick, reports):
-            prior = [x for x in dates if x <= r["date"]]
-            if prior:
-                prem.append((float(r["board_rate_1g_ex_gst"]) / (hist[prior[-1]] * PURITY[r["karat"]]) - 1, r))
-        if prem:
-            prem.sort(key=lambda t: t[0])
-            p, mid = prem[len(prem) // 2]
-            n = len(prem)
-            if scope == CITY:
-                basis = f"from {n} {CITY} jeweller report{'s' if n > 1 else ''}"
-            else:
-                places = sorted({r['city'] for _, r in prem})
-                basis = (f"no {CITY} report yet: using the premium seen in {', '.join(places)} "
-                         f"({n} report{'s' if n > 1 else ''})")
-            return p, basis
-    return None
+    """(premium, basis) for the home city, from all reports to date (see goldkyon.board)."""
+    return board.premium(board.load_reports(), {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]})
 
 
 # ------------------------------------------------------------------ chart
@@ -160,7 +137,7 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .hero{background:linear-gradient(135deg,#7a1f1f,#a8741a);color:#fff;border-radius:14px;padding:20px 22px;margin:6px 0 4px}
 .hero .hk{font-weight:600;opacity:.9}.hero .hv{font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0}
 .hero .hv span{font-size:16px;font-weight:500;opacity:.85}.hero .hs{font-size:15px;font-variant-numeric:tabular-nums}
-.hero a{color:#fff;font-weight:600}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
+.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
 .fc .wide{margin-top:6px}
 .up{color:var(--up)}.down{color:var(--down)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
@@ -214,6 +191,19 @@ def page(title, body, active):
 Jewellers add their own margin, GST and making charges. Forecast ranges are probabilities and will sometimes be wrong.
 Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-theja/goldkyon</a>.</footer>
 <script>{JS}</script></body></html>"""
+
+
+def board_record(d):
+    """Track record of the 09:00 IST estimate against reported board rates."""
+    bs = d.get("board_scorecard") or {"scored": 0}
+    if not bs["scored"]:
+        return (f'<div class="hn">Track record: every weekday at 09:00 IST we save this estimate before {CITY} '
+                f'jewellers announce, and score it against the board rates reported that day. Results appear here.</div>')
+    rows = "".join(f"<tr><td>{day(e['date'], '%-d %b')}</td><td>{e['karat'].upper()}</td><td>{inr(e['estimate'])}</td>"
+                   f"<td>{inr(e['board'])}</td><td>{signed_inr(e['diff'])}</td></tr>" for e in reversed(bs["entries"]))
+    return (f'<details class="hn"><summary>Track record: our 09:00 IST estimate was within {inr(bs["within_inr"])} '
+            f'of the {CITY} board rate on {bs["within"]} of {bs["scored"]} days (typical gap {inr(bs["median_abs_diff"])})</summary>'
+            f'<table class="rec"><tr><th>Day</th><th>Karat</th><th>Our 9 AM estimate</th><th>Board rate</th><th>Gap</th></tr>{rows}</table></details>')
 
 
 def home(d):
@@ -271,7 +261,7 @@ def home(d):
 <div class="hv">about {inr(est['22k'])}<span> per gram</span></div>
 <div class="hs">Estimated jeweller board rate, before GST and making charges. {others}.</div>
 <div class="hn">Board rate = market rate + {prem * 100:.1f}% local jewellers' margin ({esc(basis)}).
-Seen a {CITY} board rate today? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.</div></div>"""
+Seen a {CITY} board rate today? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.</div>{board_record(d)}</div>"""
     body = f"""
 <h1>Gold rate in {CITY} today</h1>
 <p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}.</p>

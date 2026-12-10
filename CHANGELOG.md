@@ -6,6 +6,9 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 ## 2026-12-10
 
 ### Added
+- Track record for the Tirupati board-rate estimate: the 09:00 IST run logs its estimate to
+  `data/board_estimate_log.csv` (only reports from earlier days feed it), and each reported
+  Tirupati board rate for that day scores it; shown under the Tirupati box (`goldkyon/board.py`).
 - First Tirupati board-rate report: 22K Rs 12,050/g before GST (owner). The Tirupati estimate now
   uses Tirupati's own premium instead of Chennai's.
 - Site centred on Tirupati: "Gold rate in Tirupati today" with an estimated Tirupati jeweller

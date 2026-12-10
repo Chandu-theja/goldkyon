@@ -18,7 +18,7 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .hero{background:linear-gradient(135deg,#7a1f1f,#a8741a);color:#fff;border-radius:14px;padding:20px 22px;margin:6px 0 4px}
 .hero .hk{font-weight:600;opacity:.9}.hero .hv{font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0}
 .hero .hv span{font-size:16px;font-weight:500;opacity:.85}.hero .hs{font-size:15px;font-variant-numeric:tabular-nums}
-.hero a{color:#fff;font-weight:600}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
+.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
 .fc .wide{margin-top:6px}
 .up{color:var(--up)}.down{color:var(--down)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}

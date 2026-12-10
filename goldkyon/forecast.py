@@ -21,6 +21,7 @@ import sqlite3
 import statistics
 from pathlib import Path
 
+from . import board
 from . import model as M
 from .pricing import GST_PCT, PURITY, decompose, india_rate, load_duties, load_tariffs
 
@@ -244,6 +245,10 @@ def main():
     move, prev_24k = compare_with_published(latest, move, rates[-2]["24k_ex_gst_10g"], rates[-2]["date"])
     if scheduled:
         append_published(latest, entry["run_at_utc"])
+    rate24 = {r["date"]: r["24k_ex_gst_10g"] / 10 for r in rates}
+    # The board-rate estimate is logged only by the 09:00 IST run, before associations announce.
+    board_logged = (board.append_estimate(base_date, rate24, entry["run_at_utc"])
+                    if scheduled and not evening else False)
 
     history = [{"date": r["date"], "k24_with_gst_1g": round(r["24k_with_gst_10g"] / 10, 2)}
                for r in rates if r["date"] >= M._shift(base_date, -366)]
@@ -262,6 +267,7 @@ def main():
         "drivers": driver_cards(drivers, base_date),
         "backtest": stats,
         "scorecard": scorecard(),
+        "board_scorecard": board.scorecard(),
         "history": history,
         # changes in the duty RATE only (fortnightly tariff-value revisions are routine)
         "duty_changes": [{"date": b["date"], "from_pct": a["duty_pct"], "to_pct": b["duty_pct"]}
@@ -272,7 +278,7 @@ def main():
     k = out["forecast"]
     print(f"Forecast for {target_date}: 24K Rs {k['low']['24k']['with_gst_1g']:,.0f}-"
           f"{k['high']['24k']['with_gst_1g']:,.0f}/g with GST (80% range; sigma {entry['sigma_pct']}%); "
-          f"logged: {logged}")
+          f"logged: {logged}; board estimate logged: {board_logged}")
     print(f"Backtest: {stats}")
 
 

@@ -90,6 +90,7 @@ Rejected: MetalCharts (terms), Yahoo Finance (no redistribution), Stooq (bot wal
 | Same method on world gold in USD | held 80.1% |
 | Up/down model | 51.8% right vs 55.9% for always "up" → not published |
 | Our history vs RBI Sovereign Gold Bond prices (10 dates, 2022–2025, all three duty periods) | ours 0.2–1.4% higher, as expected from the futures history and later close |
+| Tirupati 9 AM board-rate estimate vs reported board rate | logging from 2026-12-11; scored on the site as reports arrive |
 | Jeweller board rate vs our rate | +1.9% (1 report: Chennai 22K, 2026-12-10) |
 
 Live track record: `data/forecast_log.csv`, scored on the site from the first scheduled run
@@ -126,7 +127,8 @@ Live track record: `data/forecast_log.csv`, scored on the site from the first sc
 | `goldkyon/site.py` | Static site generator |
 | `config/` | Duty history, tariff values, CBIC scan state, board-rate reports |
 | `data/exports/` | Public CSV/JSON |
-| `data/forecast_log.csv`, `data/published_rates.csv` | Append-only public records |
+| `data/forecast_log.csv`, `data/published_rates.csv`, `data/board_estimate_log.csv` | Append-only public records |
+| `goldkyon/board.py` | Tirupati board-rate estimate and its track record |
 | `notes/` | Phase 1 findings, model backtest |
 | `.github/workflows/daily-build.yml` | Daily schedule |
 | `vercel.json` | Static hosting config |
