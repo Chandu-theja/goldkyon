@@ -178,6 +178,12 @@ def both(with_v, ex_v, cls=""):
     return f'<span class="{cls}" data-with="{esc(with_v)}" data-ex="{esc(ex_v)}">{esc(with_v)}</span>'
 
 
+def updated_ist(iso_utc):
+    """'09:02 IST' style time of the run that built the page."""
+    t = dt.datetime.fromisoformat(iso_utc).astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    return t.strftime("%H:%M IST")
+
+
 def page(title, body, active):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if href == active else ""}>{label}</a>'
                   for href, label in (("/", "Today"), ("how-it-works.html", "How it works")))
@@ -244,7 +250,7 @@ def home(d):
     inputs = d["inputs"]
     body = f"""
 <h1>Gold rate in India today</h1>
-<p class="asof">For {day(d['base_date'])}. National rate, the same basis in every state. Making charges extra.</p>
+<p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}. National rate, the same basis in every state. Making charges extra.</p>
 <div class="toggle"><button data-gst="with" class="on">With 3% GST</button><button data-gst="ex">Before GST</button></div>
 <div class="rates">{''.join(cards)}</div>
 

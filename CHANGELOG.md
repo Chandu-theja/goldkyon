@@ -6,12 +6,17 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 ## 2026-12-10
 
 ### Added
+- Morning run at 09:00 IST (03:30 UTC) on weekdays, besides the 17:30 IST evening run. Both
+  refresh the site; only the evening run writes the scored forecast log. The page shows when it
+  was updated.
 - Historical check against 10 RBI Sovereign Gold Bond prices across all three duty periods
   (`goldkyon.validate_sgb`, `config/sgb_reference.csv`): our history is 0.2–1.4% above, as expected.
 - Deployed to Vercel: https://goldkyon.vercel.app (team `dharsangroups`, project `goldkyon`,
   static `site/` via `vercel.json`). Connected to the GitHub repo: each push to `main`,
-  including the daily data commit, redeploys the site.
-- `data/published_rates.csv`: the rate and inputs each scheduled run published (append-only).
+  including the daily data commit, redeploys the site (Vercel GitHub app installed
+  2026-12-10).
+- `data/published_rates.csv`: the rate and inputs each scheduled run published (append-only, one
+  row per scheduled run; 'vs previous day' uses the last one for the previous day).
 - `docs/PROJECT.md` and this changelog.
 
 ### Changed

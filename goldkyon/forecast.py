@@ -8,7 +8,8 @@ saying "up" (see notes/model-backtest.md). Drivers are shown with the direction 
 usually pushes gold (textbook relationships), not as a prediction.
 
 Every forecast made by the scheduled GitHub run is appended to data/forecast_log.csv
-(committed, append-only, one row per base date, first run wins; manual and local runs never write it). The scorecard is computed only from that log: a forecast is scored
+(committed, append-only, one row per base date, first evening run wins; the morning run, manual and
+local runs never write it). The scorecard is computed only from that log: a forecast is scored
 against the rate the next logged run published for its target date.
 """
 import csv
@@ -152,10 +153,12 @@ def published_rows():
 
 
 def append_published(latest, run_at):
-    """The rate the site showed for a base date, with the inputs behind it. Append-only,
-    first scheduled run wins: this is what visitors saw, so later rebuilds never change it."""
+    """The rate a scheduled run put on the site, with the inputs behind it. Append-only: one row
+    per scheduled run (morning and evening), so 'vs previous day' can compare with the last rate
+    visitors saw for the previous day. An identical repeat of the last row is skipped."""
     rows = published_rows()
-    if any(r["base_date"] == latest["date"] for r in rows):
+    if rows and rows[-1]["base_date"] == latest["date"] and all(
+            rows[-1][k] == latest[k] for k in PUB_FIELDS[2:]):
         return False
     new = not PUBLISHED.exists()
     with open(PUBLISHED, "a", newline="") as f:
@@ -216,7 +219,10 @@ def main():
     # Only scheduled GitHub runs write the public track record (manual and local runs never do,
     # so an early manual run can't claim the day's entry).
     scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
-    logged = append_log(entry) if scheduled else False
+    # The scored forecast comes only from the evening run (17:30 IST), the timing the range was
+    # tested at; the 09:00 IST morning run refreshes rates and the range but never logs.
+    evening = os.environ.get("RUN_SLOT", "evening") != "morning"
+    logged = append_log(entry) if (scheduled and evening) else False
     move, prev_24k = compare_with_published(latest, move, rates[-2]["24k_ex_gst_10g"], rates[-2]["date"])
     if scheduled:
         append_published(latest, entry["run_at_utc"])

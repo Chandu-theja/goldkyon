@@ -47,7 +47,8 @@ A free public website that tells anyone in India:
   drivers, 12-month chart, jeweller board-rate estimate) and "How it works".
 - **"vs previous day" compares with what was actually published** (`data/published_rates.csv`), not a
   recalculated close.
-- **Daily GitHub Actions run** Mon–Fri 12:00 UTC (17:30 IST): tests → build → forecast → site → commit
+- **GitHub Actions runs** Mon–Fri at 09:00 IST (morning refresh) and 17:30 IST (evening run, the only
+  one that logs the scored forecast): tests → build → forecast → site → commit
   → issue if anything needs attention.
 - **Deployed to Vercel** (team `dharsangroups`, project `goldkyon`), static, `vercel.json` serves `site/`.
   Connected to the GitHub repo: every push to `main` (including each daily data commit) redeploys.

@@ -1,8 +1,11 @@
 name: daily-build
 
-# 12:00 UTC = 17:30 IST, after IBJA's afternoon rate. Weekdays only (IBJA and gold markets).
+# Weekdays only (gold markets and IBJA):
+#   03:30 UTC = 09:00 IST  morning refresh (rates, range; never writes the forecast log)
+#   12:00 UTC = 17:30 IST  evening run, after IBJA's afternoon rate (logs the scored forecast)
 on:
   schedule:
+    - cron: "30 3 * * 1-5"
     - cron: "0 12 * * 1-5"
   workflow_dispatch:
 
@@ -44,6 +47,8 @@ jobs:
         run: python -m goldkyon.build
 
       - name: Forecast
+        env:
+          RUN_SLOT: ${{ github.event.schedule == '30 3 * * 1-5' && 'morning' || 'evening' }}
         run: python -m goldkyon.forecast
 
       - name: Website
@@ -65,7 +70,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes"
           else
-            git commit -m "data: daily build $(date -u +%F)"
+            git commit -m "data: build $(date -u +%F) $(TZ=Asia/Kolkata date +%H:%M) IST"
             git push
           fi
 
