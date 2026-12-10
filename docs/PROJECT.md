@@ -50,7 +50,6 @@ A free public website that tells anyone in India:
 - **Daily GitHub Actions run** Mon–Fri 12:00 UTC (17:30 IST): tests → build → forecast → site → commit
   → issue if anything needs attention.
 - **Deployed to Vercel** (team `dharsangroups`, project `goldkyon`), static, `vercel.json` serves `site/`.
-  Connected to the GitHub repo: every push to `main` (including each daily data commit) redeploys.
 
 ## 4. How the daily run works
 
@@ -94,10 +93,15 @@ Live track record: `data/forecast_log.csv`, scored on the site from the first sc
 ## 7. What is still required
 
 ### Needs the owner (a few minutes each)
-1. **Buy the domain** if wanted (goldkyon.in, about ₹500–900/year) and add it in Vercel.
-2. **More jeweller board-rate reports** (any state, any karat) → add rows to
+1. **Turn on automatic deploys.** Vercel could not connect to the repo because the Vercel GitHub app
+   does not have access to `Chandu-theja/goldkyon`. GitHub → Settings → Applications → Vercel →
+   Configure → add the `goldkyon` repository; then in Vercel project `goldkyon` → Settings → Git →
+   connect `Chandu-theja/goldkyon`. Until then the live site only updates when someone runs
+   `npx vercel deploy --prod` from `~/goldkyon` (the daily data still updates in GitHub).
+2. **Buy the domain** if wanted (goldkyon.in, about ₹500–900/year) and add it in Vercel.
+3. **More jeweller board-rate reports** (any state, any karat) → add rows to
    `config/board_rate_reports.csv`. One report is a thin basis for the estimate.
-3. **Confirm two duty rows** marked `partial` in `config/duty_history.csv` (Jul 2024 split, May 2026
+4. **Confirm two duty rows** marked `partial` in `config/duty_history.csv` (Jul 2024 split, May 2026
    hike) against the CBIC notification text.
 
 ### Engineering (no owner action needed)
