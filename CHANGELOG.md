@@ -1,11 +1,14 @@
 # Changelog
 
-All notable changes to GoldKyon. Newest first. Daily data commits (`data: daily build …`) are
+All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
 ## 2026-12-10
 
 ### Added
+- `docs/PROJECT.md` rewritten for the current state: Tirupati focus, twice-daily schedule,
+  how the board-rate estimate works, track-record files, decisions log. README gains a
+  Schedule section.
 - Track record for the Tirupati board-rate estimate: the 09:00 IST run logs its estimate to
   `data/board_estimate_log.csv` (only reports from earlier days feed it), and each reported
   Tirupati board rate for that day scores it; shown under the Tirupati box (`goldkyon/board.py`).

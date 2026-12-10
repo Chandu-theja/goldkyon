@@ -57,7 +57,7 @@ redistribution; futures not spot), Stooq (bot wall), FRED LBMA series (discontin
   PDF; a value more than 10% from spot is refused. CBIC's database misses some notices, so if the
   latest value is over 20 days old it is kept, flagged "unconfirmed", and an issue is opened.
 - `config/board_rate_reports.csv`: jewellers' board rates people report, used to estimate the
-  premium over our rate per state (shown as an estimate on the site).
+  premium over our rate (the Tirupati estimate on the site; `goldkyon/board.py`).
 - `certs/`: CBIC's server omits its intermediate certificate; we ship it and verify normally.
 
 A wrong duty row shifts every Indian price from that date, so check the Budget and CBIC
@@ -65,7 +65,14 @@ notices whenever duty news breaks.
 
 ## Forecast
 
-Next-day 80% range only; see `notes/model-backtest.md` for why there is no up/down call.
+Next-day ranges only: a 50% "main range" (the headline) and an 80% "wider range"; see
+`notes/model-backtest.md` for why there is no up/down call.
+
+## Schedule
+
+GitHub Actions runs Mon–Fri at 09:00 IST (morning: also logs the Tirupati board-rate estimate) and
+17:30 IST (evening: logs the scored forecast). Vercel redeploys on every push. Details and the
+Tirupati board-rate logic: [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Known limits
 
