@@ -247,8 +247,8 @@ def main():
         append_published(latest, entry["run_at_utc"])
     rate24 = {r["date"]: r["24k_ex_gst_10g"] / 10 for r in rates}
     # The board-rate estimate is logged only by the 09:00 IST run, before associations announce.
-    board_logged = (board.append_estimate(base_date, rate24, entry["run_at_utc"])
-                    if scheduled and not evening else False)
+    board_logged = (board.append_estimates(base_date, rate24, entry["run_at_utc"])
+                    if scheduled and not evening else [])
 
     history = [{"date": r["date"], "k24_with_gst_1g": round(r["24k_with_gst_10g"] / 10, 2)}
                for r in rates if r["date"] >= M._shift(base_date, -366)]
@@ -267,7 +267,7 @@ def main():
         "drivers": driver_cards(drivers, base_date),
         "backtest": stats,
         "scorecard": scorecard(),
-        "board_scorecard": board.scorecard(),
+        "board_scorecards": board.scorecards(),
         "history": history,
         # changes in the duty RATE only (fortnightly tariff-value revisions are routine)
         "duty_changes": [{"date": b["date"], "from_pct": a["duty_pct"], "to_pct": b["duty_pct"]}

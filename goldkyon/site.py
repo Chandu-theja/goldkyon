@@ -63,9 +63,10 @@ def esc(s):
 
 
 # ------------------------------------------------------------------ board-rate estimates
-def city_premium(d):
-    """(premium, basis) for the home city, from all reports to date (see goldkyon.board)."""
-    return board.premium(board.load_reports(), {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]})
+def city_premium(d, city=None, state=None):
+    """(premium, basis) for a place, from all reports to date (see goldkyon.board)."""
+    return board.premium(board.load_reports(), {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]},
+                         city=city or CITY, state=state or CITY_STATE)
 
 
 # ------------------------------------------------------------------ chart
@@ -137,7 +138,7 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .hero{background:linear-gradient(135deg,#7a1f1f,#a8741a);color:#fff;border-radius:14px;padding:20px 22px;margin:6px 0 4px}
 .hero .hk{font-weight:600;opacity:.9}.hero .hv{font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0}
 .hero .hv span{font-size:16px;font-weight:500;opacity:.85}.hero .hs{font-size:15px;font-variant-numeric:tabular-nums}
-.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
+.hero.alt{background:linear-gradient(135deg,#3b3326,#6f5a35)}.hero .tm{margin-top:6px}.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
 .fc .wide{margin-top:6px}
 .up{color:var(--up)}.down{color:var(--down)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
@@ -193,33 +194,54 @@ Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-
 <script>{JS}</script></body></html>"""
 
 
-def board_record(d):
-    """Track record of the 09:00 IST estimate against reported board rates."""
-    bs = d.get("board_scorecard") or {"scored": 0}
+def board_record(d, city, label):
+    """Track record of the 09:00 IST estimate against reported board rates for one place."""
+    bs = (d.get("board_scorecards") or {}).get(city) or {"scored": 0}
     if not bs["scored"]:
-        return (f'<div class="hn">Track record: every weekday at 09:00 IST we save this estimate before {CITY} '
-                f'jewellers announce, and score it against the board rates reported that day. Results appear here.</div>')
+        return (f'<div class="hn">Track record: every weekday at 09:00 IST we save this estimate before the board rate '
+                f'is announced, and score it against the {esc(label)} board rate reported that day. Results appear here.</div>')
     rows = "".join(f"<tr><td>{day(e['date'], '%-d %b')}</td><td>{e['karat'].upper()}</td><td>{inr(e['estimate'])}</td>"
                    f"<td>{inr(e['board'])}</td><td>{signed_inr(e['diff'])}</td></tr>" for e in reversed(bs["entries"]))
     return (f'<details class="hn"><summary>Track record: our 09:00 IST estimate was within {inr(bs["within_inr"])} '
-            f'of the {CITY} board rate on {bs["within"]} of {bs["scored"]} days (typical gap {inr(bs["median_abs_diff"])})</summary>'
+            f'of the {esc(label)} board rate on {bs["within"]} of {bs["scored"]} days (typical gap {inr(bs["median_abs_diff"])})</summary>'
             f'<table class="rec"><tr><th>Day</th><th>Karat</th><th>Our 9 AM estimate</th><th>Board rate</th><th>Gap</th></tr>{rows}</table></details>')
+
+
+def board_box(d, city, state, label, main):
+    """Today's estimated board rate for a place and tomorrow's likely range (22K headline)."""
+    cp = city_premium(d, city, state)
+    if not cp:
+        return "", None
+    r, fc = d["rates"], d["forecast"]
+    prem, basis = cp
+    est = {k: r[k]["ex_gst_1g"] * (1 + prem) for k, _, _ in KARATS}
+    lo = fc["likely_low"]["22k"]["ex_gst_1g"] * (1 + prem)
+    hi = fc["likely_high"]["22k"]["ex_gst_1g"] * (1 + prem)
+    tmr = day(fc["target_date"], "%a %-d %b")
+    others = " · ".join(f"{name} about <b>{inr(est[k])}</b>" for k, name, _ in KARATS if k != "22k")
+    title = f"22K jewellery gold in {CITY} today" if main else f"22K board rate today: {esc(label)}"
+    ask = (f' Seen a {esc(city)} board rate today? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.'
+           if main else "")
+    html_ = f"""<div class="{'hero' if main else 'hero alt'}"><div class="hk">{title}</div>
+<div class="hv">about {inr(est['22k'])}<span> per gram</span></div>
+<div class="hs">Estimated board rate, before GST and making charges. {others}.</div>
+<div class="hs tm">Tomorrow ({tmr}), 22K most likely: <b>{inr(lo)} – {inr(hi)}</b></div>
+<div class="hn">Board rate = market rate + {prem * 100:.1f}% margin ({esc(basis)}).{ask}</div>{board_record(d, city, label)}</div>"""
+    return html_, (label, lo, hi)
 
 
 def home(d):
     r, prev, mv, fc = d["rates"], d["previous_rates"], d["move"], d["forecast"]
-    cp = city_premium(d)
     vs_label = day(mv["compared_to"], "%a %-d %b") + ("" if mv["basis"] == "published" else " (recalculated)")
     cards = []
     for k, name, purity in KARATS:
         now, before = r[k], prev[k]
         chg_w, chg_x = now["with_gst_1g"] - before["with_gst_1g"], now["ex_gst_1g"] - before["ex_gst_1g"]
         cls = "up" if chg_x > 0 else "down" if chg_x < 0 else ""
-        board = ""
         cards.append(f"""<div class="rate"><div class="k">{name}</div><div class="p">{purity}</div>
 <div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
 <div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']))} per 10 g ·
-<span class="{cls}">{both(signed_inr(chg_w), signed_inr(chg_x))}</span> vs {vs_label}</div>{board}</div>""")
+<span class="{cls}">{both(signed_inr(chg_w), signed_inr(chg_x))}</span> vs {vs_label}</div></div>""")
 
     since = "" if mv["rupee_effect_is_one_day"] else f" (since {day(mv['rupee_effect_since'], '%-d %b')})"
     rows = [("World gold price", mv["from_world_gold"]), (f"Rupee vs dollar{since}", mv["from_rupee"]),
@@ -252,23 +274,22 @@ def home(d):
 <p>{chg} over the past week (data to {day(c['as_of'], '%-d %b')}). {esc(c['why'])}</p></div>""")
 
     inputs = d["inputs"]
-    hero = ""
-    if cp:
-        prem, basis = cp
-        est = {k: r[k]["ex_gst_1g"] * (1 + prem) for k, _, _ in KARATS}
-        others = " · ".join(f"{name} about <b>{inr(est[k])}</b>" for k, name, _ in KARATS if k != "22k")
-        hero = f"""<div class="hero"><div class="hk">22K jewellery gold in {CITY} today</div>
-<div class="hv">about {inr(est['22k'])}<span> per gram</span></div>
-<div class="hs">Estimated jeweller board rate, before GST and making charges. {others}.</div>
-<div class="hn">Board rate = market rate + {prem * 100:.1f}% local jewellers' margin ({esc(basis)}).
-Seen a {CITY} board rate today? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.</div>{board_record(d)}</div>"""
+    boxes, board_ranges = [], []
+    for n, (city, state, label) in enumerate(board.PLACES):
+        h, rng = board_box(d, city, state, label, main=(n == 0))
+        boxes.append(h)
+        if rng:
+            board_ranges.append(rng)
+    hero = "".join(boxes)
+    board_fc = ("<p class=\"note\"><b>Board rates tomorrow</b> (22K, before GST, main range): "
+                + " · ".join(f"{esc(lb)} {inr(lo)} – {inr(hi)}" for lb, lo, hi in board_ranges) + "</p>") if board_ranges else ""
     body = f"""
 <h1>Gold rate in {CITY} today</h1>
 <p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}.</p>
 {hero}
 <h2>Market rate (same across India)</h2>
 <p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.
-Shop boards (GRT, Khazana and others) show this plus their association's margin, usually 1–2%: that is the {CITY} figure above.</p>
+Shop boards (GRT, Khazana and others) show this plus their association's margin, usually 1–2%: those are the board-rate figures above.</p>
 <div class="toggle"><button data-gst="ex" class="on">Before GST (as on jewellers' boards)</button><button data-gst="with">With 3% GST</button></div>
 <div class="rates">{''.join(cards)}</div>
 
@@ -278,6 +299,7 @@ Shop boards (GRT, Khazana and others) show this plus their association's margin,
 
 <h2>Next trading day ({day(fc['target_date'], '%a %-d %b')}): likely range</h2>
 <div class="fc">{fcs}</div>
+{board_fc}
 <p class="note">The main range is where the next day's rate is most likely to land: about 1 day in 2 (it held {bt['inr_band50_coverage'] * 100:.0f}% of {bt['inr_band80_days']} past days).
 The wider range catches it about 8 times in 10 (held {bt['inr_band80_coverage'] * 100:.0f}%).
 We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend. {live}</p>

@@ -31,6 +31,7 @@ A free public website, centred on **Tirupati**, that tells anyone:
 | 12-10 | Narrower headline range | Main range = 50% (≈₹230 wide for 22K); the 80% range is shown as the "wider range". |
 | 12-10 | Site designed for Tirupati | Headline is the estimated Tirupati 22K board rate; 22K listed first. |
 | 12-10 | Log the 9 AM estimate vs the board rate | Public track record of the Tirupati estimate (§6). |
+| 12-10 | Track GRT & Khazana (Chennai) as well | Second board-rate box with today's estimate, tomorrow's range and its own 9 AM track record. |
 | 12-10 | Don't use Goodreturns data | Their terms forbid copying or republishing; their Tirupati page shows the India figures. |
 
 ## 3. What has been built
@@ -62,13 +63,18 @@ A free public website, centred on **Tirupati**, that tells anyone:
   reported Tirupati board rates (first report: 22K ₹12,050, 12-10 → +1.6%). Falls back to the state's,
   then any reported margin, and says so on the page.
 - **"Report it" link** on the site opens a pre-filled GitHub issue for a board rate.
-- **Board-rate track record**: the 9 AM estimate is logged and scored against reported board rates.
+- **GRT & Khazana (Chennai)**: second board-rate box, from their own board rates (22K ₹12,010 and
+  ₹12,025 on 12-10 → +1.4%).
+- **Tomorrow's board rate**: each box shows tomorrow's 22K most likely range (main forecast range +
+  that place's margin), also listed under the forecast.
+- **Board-rate track record**: the 9 AM estimate for each place is logged and scored against
+  reported board rates.
 
 ## 4. Daily schedule
 
 | Time (IST, Mon–Fri) | Run | Does |
 |---|---|---|
-| 09:00 | Morning | Fresh rates, range, drivers; **logs the Tirupati board-rate estimate**. Never writes the forecast log. |
+| 09:00 | Morning | Fresh rates, range, drivers; **logs the Tirupati and GRT & Khazana board-rate estimates**. Never writes the forecast log. |
 | 17:30 | Evening | Same, after IBJA's afternoon rate; **logs the scored forecast** (the timing the range was tested at). |
 | Any push | Vercel | Redeploys the site within about a minute. |
 
@@ -95,7 +101,7 @@ import tightness, wedding/festival demand and dealer discounts; associations rou
 |---|---|---|
 | `data/forecast_log.csv` | Next-day main and wider ranges | Evening scheduled run, first per day |
 | `data/published_rates.csv` | The rate and inputs each scheduled run published | Every scheduled run |
-| `data/board_estimate_log.csv` | 9 AM Tirupati board-rate estimate (22K/24K/18K) | Morning scheduled run, first per day; uses only reports from earlier days |
+| `data/board_estimate_log.csv` | 9 AM board-rate estimate per place (Tirupati; GRT & Khazana Chennai), 22K/24K/18K | Morning scheduled run, first per day; uses only reports from earlier days |
 | `config/board_rate_reports.csv` | Reported board rates (date, state, city, karat, rate) | Owner / reports |
 
 The site shows: ranges held (main and wider), and "our 9 AM estimate was within ₹40 of the Tirupati
@@ -111,14 +117,15 @@ board rate on X of Y days" with a day-by-day table.
 | Same 80% method on world gold in USD | held 80.1% |
 | Up/down model | 51.8% right vs 55.9% for always "up" → not published |
 | Our history vs 10 RBI Sovereign Gold Bond prices (2022–2025, all duty periods) | ours 0.2–1.4% higher, as expected (futures history, later close) |
-| Board rate vs our market rate, 12-10 | Tirupati +1.6% (₹12,050), Chennai +1.2% (₹12,010) |
+| Board rate vs our market rate, 12-10 | Tirupati +1.6% (₹12,050); GRT & Khazana +1.25% (₹12,010) and +1.4% (₹12,025) |
+| GRT/Khazana websites vs our estimate with their margin, 12-10 | 24K ₹13,119 vs ₹13,128; 18K ₹9,839 vs ₹9,846 (same 22K-derived margin) |
 | Goodreturns, 12-10 (checked once, not used) | 22K ₹12,009 = a Chennai-style board rate; same figure on its India and Tirupati pages |
-| Tirupati 9 AM estimate vs board rate | logging from 2026-12-11; scored on the site as reports arrive |
+| 9 AM board-rate estimates (Tirupati, GRT & Khazana) vs board rate | logging from 2026-12-11; scored on the site as reports arrive |
 
 ## 8. What is still required
 
 ### Needs the owner
-1. **Tirupati 22K board rate on as many weekdays as possible**, ideally the same shop each time (tell
+1. **Tirupati and GRT/Khazana 22K board rates on as many weekdays as possible**, ideally the same shop each time (tell
    Claude, or use "Report it" on the site). Two weeks gives a real accuracy figure.
 2. **Buy the domain** if wanted (goldkyon.in, about ₹500–900/year) and add it in Vercel.
 3. **Confirm two duty rows** marked `partial` in `config/duty_history.csv` (Jul 2024 cut, May 2026
@@ -142,7 +149,7 @@ board rate on X of Y days" with a day-by-day table.
 | `goldkyon/tariffs.py` | CBIC tariff updater (`--backfill ID…`) |
 | `goldkyon/model.py` | Features, backtests (50% and 80% ranges) |
 | `goldkyon/forecast.py` | Next-day ranges, drivers, logs, scorecards |
-| `goldkyon/board.py` | Tirupati board-rate estimate and its track record |
+| `goldkyon/board.py` | Board-rate estimates per place (`PLACES`) and their track records |
 | `goldkyon/site.py` | Static site generator |
 | `goldkyon/validate_sgb.py` | History check against RBI Sovereign Gold Bond prices |
 | `config/` | Duty history, tariff values, CBIC scan state, board-rate reports, SGB reference prices |

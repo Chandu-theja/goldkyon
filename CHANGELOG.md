@@ -5,6 +5,13 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-10
 
+### Added (evening)
+- GRT & Khazana (Chennai) board rate as a second tracked place: report 22K Rs 12,025 (both
+  websites, 10 Dec evening) added and the earlier Rs 12,010 report marked as GRT/Khazana.
+  The site shows today's estimate (22K about Rs 12,025, margin +1.4%) and tomorrow's 22K most
+  likely range for both Tirupati and GRT & Khazana; the 09:00 IST run logs an estimate for each
+  place and each gets its own track record (`board.PLACES`).
+
 ### Changed
 - Prices now show **before GST** by default, the way jewellers' boards show them (the GST toggle
   is still there). Market-rate section explains that shop boards add a 1–2% association margin.

@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-10T12:03:13+00:00",
+ "generated_at_utc": "2026-12-10T12:11:27+00:00",
  "base_date": "2026-12-10",
  "rates": {
   "24k": {
@@ -231,9 +231,15 @@
   "scored_likely": 0,
   "inside_likely": 0
  },
- "board_scorecard": {
-  "scored": 0,
-  "entries": []
+ "board_scorecards": {
+  "Tirupati": {
+   "scored": 0,
+   "entries": []
+  },
+  "Chennai": {
+   "scored": 0,
+   "entries": []
+  }
  },
  "history": [
   {
