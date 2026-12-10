@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-12-10T12:18:11+00:00",
+ "generated_at_utc": "2026-12-10T12:20:14+00:00",
  "base_date": "2026-12-10",
  "rates": {
   "24k": {
-   "ex_gst_1g": 12949.5,
-   "with_gst_1g": 13337.99,
-   "ex_gst_10g": 129495.02,
-   "with_gst_10g": 133379.87
+   "ex_gst_1g": 12868.47,
+   "with_gst_1g": 13254.52,
+   "ex_gst_10g": 128684.65,
+   "with_gst_10g": 132545.19
   },
   "22k": {
-   "ex_gst_1g": 11861.74,
-   "with_gst_1g": 12217.6,
-   "ex_gst_10g": 118617.44,
-   "with_gst_10g": 122175.96
+   "ex_gst_1g": 11787.51,
+   "with_gst_1g": 12141.14,
+   "ex_gst_10g": 117875.14,
+   "with_gst_10g": 121411.39
   },
   "18k": {
-   "ex_gst_1g": 9712.13,
-   "with_gst_1g": 10003.49,
-   "ex_gst_10g": 97121.26,
-   "with_gst_10g": 100034.9
+   "ex_gst_1g": 9651.35,
+   "with_gst_1g": 9940.89,
+   "ex_gst_10g": 96513.49,
+   "with_gst_10g": 99408.89
   }
  },
  "inputs": {
@@ -30,9 +30,9 @@
  },
  "move": {
   "date": "2026-12-10",
-  "change_24k_10g": -1447.06,
-  "from_world_gold": -987.88,
-  "from_rupee": -459.18,
+  "change_24k_10g": -2257.51,
+  "from_world_gold": -1801.2,
+  "from_rupee": -456.31,
   "from_duty": 0.0,
   "rupee_effect_since": "2026-12-04",
   "rupee_effect_is_one_day": 0,
@@ -63,85 +63,85 @@
   "target_date": "2026-12-11",
   "low": {
    "24k": {
-    "ex_gst_1g": 12693.8,
-    "with_gst_1g": 13074.61,
-    "ex_gst_10g": 126937.95,
-    "with_gst_10g": 130746.09
+    "ex_gst_1g": 12610.65,
+    "with_gst_1g": 12988.97,
+    "ex_gst_10g": 126106.5,
+    "with_gst_10g": 129889.7
    },
    "22k": {
-    "ex_gst_1g": 11627.52,
-    "with_gst_1g": 11976.34,
-    "ex_gst_10g": 116275.17,
-    "with_gst_10g": 119763.42
+    "ex_gst_1g": 11551.36,
+    "with_gst_1g": 11897.9,
+    "ex_gst_10g": 115513.56,
+    "with_gst_10g": 118978.96
    },
    "18k": {
-    "ex_gst_1g": 9520.35,
-    "with_gst_1g": 9805.96,
-    "ex_gst_10g": 95203.47,
-    "with_gst_10g": 98059.57
+    "ex_gst_1g": 9457.99,
+    "with_gst_1g": 9741.73,
+    "ex_gst_10g": 94579.88,
+    "with_gst_10g": 97417.27
    }
   },
   "high": {
    "24k": {
-    "ex_gst_1g": 13227.2,
-    "with_gst_1g": 13624.01,
-    "ex_gst_10g": 132271.97,
-    "with_gst_10g": 136240.13
+    "ex_gst_1g": 13148.52,
+    "with_gst_1g": 13542.97,
+    "ex_gst_10g": 131485.18,
+    "with_gst_10g": 135429.73
    },
    "22k": {
-    "ex_gst_1g": 12116.11,
-    "with_gst_1g": 12479.6,
-    "ex_gst_10g": 121161.13,
-    "with_gst_10g": 124795.96
+    "ex_gst_1g": 12044.04,
+    "with_gst_1g": 12405.36,
+    "ex_gst_10g": 120440.42,
+    "with_gst_10g": 124053.63
    },
    "18k": {
-    "ex_gst_1g": 9920.4,
-    "with_gst_1g": 10218.01,
-    "ex_gst_10g": 99203.98,
-    "with_gst_10g": 102180.1
+    "ex_gst_1g": 9861.39,
+    "with_gst_1g": 10157.23,
+    "ex_gst_10g": 98613.88,
+    "with_gst_10g": 101572.3
    }
   },
   "likely_low": {
    "24k": {
-    "ex_gst_1g": 12845.16,
-    "with_gst_1g": 13230.51,
-    "ex_gst_10g": 128451.57,
-    "with_gst_10g": 132305.12
+    "ex_gst_1g": 12763.04,
+    "with_gst_1g": 13145.94,
+    "ex_gst_10g": 127630.45,
+    "with_gst_10g": 131459.36
    },
    "22k": {
-    "ex_gst_1g": 11766.16,
-    "with_gst_1g": 12119.15,
-    "ex_gst_10g": 117661.64,
-    "with_gst_10g": 121191.49
+    "ex_gst_1g": 11690.95,
+    "with_gst_1g": 12041.68,
+    "ex_gst_10g": 116909.49,
+    "with_gst_10g": 120416.78
    },
    "18k": {
-    "ex_gst_1g": 9633.87,
-    "with_gst_1g": 9922.88,
-    "ex_gst_10g": 96338.68,
-    "with_gst_10g": 99228.84
+    "ex_gst_1g": 9572.28,
+    "with_gst_1g": 9859.45,
+    "ex_gst_10g": 95722.84,
+    "with_gst_10g": 98594.52
    }
   },
   "likely_high": {
    "24k": {
-    "ex_gst_1g": 13090.78,
-    "with_gst_1g": 13483.5,
-    "ex_gst_10g": 130907.79,
-    "with_gst_10g": 134835.02
+    "ex_gst_1g": 13010.93,
+    "with_gst_1g": 13401.25,
+    "ex_gst_10g": 130109.26,
+    "with_gst_10g": 134012.54
    },
    "22k": {
-    "ex_gst_1g": 11991.15,
-    "with_gst_1g": 12350.89,
-    "ex_gst_10g": 119911.53,
-    "with_gst_10g": 123508.88
+    "ex_gst_1g": 11918.01,
+    "with_gst_1g": 12275.55,
+    "ex_gst_10g": 119180.08,
+    "with_gst_10g": 122755.49
    },
    "18k": {
-    "ex_gst_1g": 9818.08,
-    "with_gst_1g": 10112.63,
-    "ex_gst_10g": 98180.84,
-    "with_gst_10g": 101126.27
+    "ex_gst_1g": 9758.19,
+    "with_gst_1g": 10050.94,
+    "ex_gst_10g": 97581.95,
+    "with_gst_10g": 100509.4
    }
   },
-  "sigma_pct": 1.604,
+  "sigma_pct": 1.627,
   "logged": false
  },
  "drivers": [
@@ -1259,7 +1259,7 @@
   },
   {
    "date": "2026-12-10",
-   "k24_with_gst_1g": 13337.99
+   "k24_with_gst_1g": 13254.52
   }
  ],
  "duty_changes": [
