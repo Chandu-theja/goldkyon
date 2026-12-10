@@ -28,6 +28,7 @@ RIDGE = 2.0              # L2 penalty on standardised coefficients
 MIN_TRAIN = 500          # trading days before the first out-of-sample forecast
 RETRAIN_EVERY = 20       # walk-forward refit interval (trading days)
 BAND = (0.10, 0.90)      # published range = 80% interval
+BAND50 = (0.25, 0.75)  # headline "most likely" range: about 1 day in 2
 SPLICE_DATES = {"2026-11-24"}  # futures->spot switch in the gold series; not a real move
 
 FEATURES = [
@@ -178,6 +179,7 @@ class Model:
         z = sorted(r["target_ret"] / math.sqrt(r["ewma_var"]) for r in rows
                    if r["ewma_var"] and r["target_ret"] is not None)
         self.zq = (_quantile(z, BAND[0]), _quantile(z, BAND[1]))
+        self.zq50 = (_quantile(z, BAND50[0]), _quantile(z, BAND50[1]))
         return self
 
     def contributions(self, row):
@@ -243,7 +245,7 @@ def score(bt):
 
 
 # ---------------------------------------------------------------- the published INR band
-def backtest_inr(rates, start="2024-01-11"):
+def backtest_inr(rates, start="2024-01-11", band=None):
     """Coverage of the band exactly as published: 24K INR rate, gold and rupee EWMA
     volatility combined through the duty structure, empirical gold quantiles (expanding).
 
@@ -256,7 +258,8 @@ def backtest_inr(rates, start="2024-01-11"):
         if vg is not None and vf is not None and a["date"] >= start and len(zs) > 250 \
                 and b["date"] not in SPLICE_DATES:
             zs_sorted = sorted(zs)
-            zlo, zhi = _quantile(zs_sorted, BAND[0]), _quantile(zs_sorted, BAND[1])
+            lo_q, hi_q = band or BAND
+            zlo, zhi = _quantile(zs_sorted, lo_q), _quantile(zs_sorted, hi_q)
             w = a["world_value_inr_10g"] / a["24k_ex_gst_10g"] if a["tariff_usd_10g"] else 1.0
             sig = math.sqrt(w * w * vg + vf)
             out = math.log(b["24k_ex_gst_10g"] / a["24k_ex_gst_10g"])

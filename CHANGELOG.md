@@ -6,6 +6,12 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 ## 2026-12-10
 
 ### Added
+- Site centred on Tirupati: "Gold rate in Tirupati today" with an estimated Tirupati jeweller
+  board rate (22K first). Until a Tirupati report exists it uses the premium seen elsewhere, and
+  says so; visitors can report a board rate through a pre-filled GitHub issue.
+- Narrower headline forecast: a "most likely" range (held 51% of 733 past days; 22K about
+  Rs 230 wide) with the 80% range shown underneath as the wider range. Both are logged and
+  scored; forecast log gains two columns (model `range-ewma-v2`).
 - Morning run at 09:00 IST (03:30 UTC) on weekdays, besides the 17:30 IST evening run. Both
   refresh the site; only the evening run writes the scored forecast log. The page shows when it
   was updated.

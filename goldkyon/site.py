@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "exports" / "latest.json"
 REPORTS = ROOT / "config" / "board_rate_reports.csv"
 OUT = ROOT / "site"
-KARATS = [("24k", "24K", "99.9% pure"), ("22k", "22K", "91.6%, most jewellery"), ("18k", "18K", "75%, studded jewellery")]
+KARATS = [("22k", "22K", "91.6%, most jewellery"), ("24k", "24K", "99.9% pure"), ("18k", "18K", "75%, studded jewellery")]
+CITY, CITY_STATE = "Tirupati", "Andhra Pradesh"
+REPORT_URL = ("https://github.com/Chandu-theja/goldkyon/issues/new?title=Tirupati+board+rate"
+              "&body=Date%3A%0AShop+or+area%3A%0AKarat+(22K%2F24K%2F18K)%3A%0ABoard+rate+per+gram+before+GST%3A")
 PURITY = {"24k": 1.0, "22k": 0.916, "18k": 0.75}
 
 
@@ -58,25 +61,34 @@ def esc(s):
 
 
 # ------------------------------------------------------------------ board-rate estimates
-def board_offsets(d):
-    """Median reported jeweller board-rate premium over our rate, per state."""
+def city_premium(d):
+    """Jeweller board-rate premium for CITY: its own reports, else its state's, else all reports.
+    Returns (premium, label explaining the basis) or None when there are no reports at all."""
     if not REPORTS.exists():
-        return {}
-    hist = {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]}  # 24K ex-GST per g
+        return None
+    hist = {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]}
     dates = sorted(hist)
-    by_state = {}
     with open(REPORTS) as f:
-        for r in csv.DictReader(f):
+        reports = list(csv.DictReader(f))
+    for scope, pick in ((CITY, lambda r: r["city"] == CITY), (CITY_STATE, lambda r: r["state"] == CITY_STATE),
+                        (None, lambda r: True)):
+        prem = []
+        for r in filter(pick, reports):
             prior = [x for x in dates if x <= r["date"]]
-            if not prior:
-                continue
-            ours = hist[prior[-1]] * PURITY[r["karat"]]
-            by_state.setdefault(r["state"], []).append((float(r["board_rate_1g_ex_gst"]) / ours - 1, r["karat"]))
-    out = {}
-    for state, vals in by_state.items():
-        prem = sorted(v for v, _ in vals)
-        out[state] = {"premium": prem[len(prem) // 2], "reports": len(vals), "karats": {kk for _, kk in vals}}
-    return out
+            if prior:
+                prem.append((float(r["board_rate_1g_ex_gst"]) / (hist[prior[-1]] * PURITY[r["karat"]]) - 1, r))
+        if prem:
+            prem.sort(key=lambda t: t[0])
+            p, mid = prem[len(prem) // 2]
+            n = len(prem)
+            if scope == CITY:
+                basis = f"from {n} {CITY} jeweller report{'s' if n > 1 else ''}"
+            else:
+                places = sorted({r['city'] for _, r in prem})
+                basis = (f"no {CITY} report yet: using the premium seen in {', '.join(places)} "
+                         f"({n} report{'s' if n > 1 else ''})")
+            return p, basis
+    return None
 
 
 # ------------------------------------------------------------------ chart
@@ -145,6 +157,11 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .rate .v{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:6px 0 0;font-variant-numeric:tabular-nums}
 .rate .sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rate .board{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.hero{background:linear-gradient(135deg,#7a1f1f,#a8741a);color:#fff;border-radius:14px;padding:20px 22px;margin:6px 0 4px}
+.hero .hk{font-weight:600;opacity:.9}.hero .hv{font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0}
+.hero .hv span{font-size:16px;font-weight:500;opacity:.85}.hero .hs{font-size:15px;font-variant-numeric:tabular-nums}
+.hero a{color:#fff;font-weight:600}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
+.fc .wide{margin-top:6px}
 .up{color:var(--up)}.down{color:var(--down)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
 .why{display:grid;grid-template-columns:1fr auto;gap:6px 18px;font-variant-numeric:tabular-nums}
@@ -189,7 +206,7 @@ def page(title, body, active):
                   for href, label in (("/", "Today"), ("how-it-works.html", "How it works")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title)}</title><meta name="description" content="Today's gold rate in India for 24K, 22K and 18K per gram, why it moved, and tomorrow's likely range.">
+<title>{esc(title)}</title><meta name="description" content="Today's gold rate in Tirupati for 22K, 24K and 18K per gram, why it moved, and tomorrow's likely range.">
 <link rel="stylesheet" href="style.css"></head><body>
 <header><a class="brand" href="/">Gold<span>Kyon</span></a><nav>{nav}</nav></header>
 <main>{body}</main>
@@ -201,7 +218,7 @@ Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-
 
 def home(d):
     r, prev, mv, fc = d["rates"], d["previous_rates"], d["move"], d["forecast"]
-    offs = board_offsets(d)
+    cp = city_premium(d)
     vs_label = day(mv["compared_to"], "%a %-d %b") + ("" if mv["basis"] == "published" else " (recalculated)")
     cards = []
     for k, name, purity in KARATS:
@@ -209,12 +226,6 @@ def home(d):
         chg_w, chg_x = now["with_gst_1g"] - before["with_gst_1g"], now["ex_gst_1g"] - before["ex_gst_1g"]
         cls = "up" if chg_x > 0 else "down" if chg_x < 0 else ""
         board = ""
-        for state, o in offs.items():
-            est = now["ex_gst_1g"] * (1 + o["premium"])
-            src = (f'from {o["reports"]} reported {"/".join(sorted(o["karats"])).upper()} rate{"s" if o["reports"] > 1 else ""}'
-                   + ("" if k in o["karats"] else "; same premium assumed"))
-            board = (f'<div class="board">Jeweller board rate, {esc(state)} (estimate): about <b>{inr(est)}</b>/g before GST '
-                     f'(+{o["premium"] * 100:.1f}%, {src})</div>')
         cards.append(f"""<div class="rate"><div class="k">{name}</div><div class="p">{purity}</div>
 <div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
 <div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']))} per 10 g ·
@@ -231,11 +242,14 @@ def home(d):
             f"Gold {'rose' if mv['change_24k_10g'] > 0 else 'fell'} mainly because of the {biggest[0].split(' (')[0].lower()}.")
 
     fcs = "".join(f"""<div class="rate"><div class="k">{name}</div>
-<div class="v" style="font-size:20px">{both(inr(fc['low'][k]['with_gst_1g']), inr(fc['low'][k]['ex_gst_1g']))} – {both(inr(fc['high'][k]['with_gst_1g']), inr(fc['high'][k]['ex_gst_1g']))}</div>
-<div class="sub">per gram, <span class="gstlabel">with 3% GST</span></div></div>""" for k, name, _ in KARATS)
+<div class="v" style="font-size:20px">{both(inr(fc['likely_low'][k]['with_gst_1g']), inr(fc['likely_low'][k]['ex_gst_1g']))} – {both(inr(fc['likely_high'][k]['with_gst_1g']), inr(fc['likely_high'][k]['ex_gst_1g']))}</div>
+<div class="sub">per gram, <span class="gstlabel">with 3% GST</span></div>
+<div class="sub wide">Wider range: {both(inr(fc['low'][k]['with_gst_1g']), inr(fc['low'][k]['ex_gst_1g']))} – {both(inr(fc['high'][k]['with_gst_1g']), inr(fc['high'][k]['ex_gst_1g']))}</div></div>""" for k, name, _ in KARATS)
     bt = d["backtest"]
     sc = d["scorecard"]
-    live = (f"Live record so far: {sc['inside']} of {sc['scored']} ranges held." if sc["scored"]
+    live = (f"Live record so far: wider range held {sc['inside']} of {sc['scored']} days"
+            + (f", main range {sc['inside_likely']} of {sc['scored_likely']}." if sc.get("scored_likely") else ".")
+            if sc["scored"]
             else "Live tracking starts with this forecast; results appear on this page from the next update.")
 
     labels = {1: ("pushing gold up", "up"), -1: ("pushing gold down", "down"), 0: ("little change", "")}
@@ -248,9 +262,22 @@ def home(d):
 <p>{chg} over the past week (data to {day(c['as_of'], '%-d %b')}). {esc(c['why'])}</p></div>""")
 
     inputs = d["inputs"]
+    hero = ""
+    if cp:
+        prem, basis = cp
+        est = {k: r[k]["ex_gst_1g"] * (1 + prem) for k, _, _ in KARATS}
+        others = " · ".join(f"{name} about <b>{inr(est[k])}</b>" for k, name, _ in KARATS if k != "22k")
+        hero = f"""<div class="hero"><div class="hk">22K jewellery gold in {CITY} today</div>
+<div class="hv">about {inr(est['22k'])}<span> per gram</span></div>
+<div class="hs">Estimated jeweller board rate, before GST and making charges. {others}.</div>
+<div class="hn">Board rate = market rate + {prem * 100:.1f}% local jewellers' margin ({esc(basis)}).
+Seen a {CITY} board rate today? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.</div></div>"""
     body = f"""
-<h1>Gold rate in India today</h1>
-<p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}. National rate, the same basis in every state. Making charges extra.</p>
+<h1>Gold rate in {CITY} today</h1>
+<p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}.</p>
+{hero}
+<h2>Market rate (same across India)</h2>
+<p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty. Jewellers in {CITY} price from this.</p>
 <div class="toggle"><button data-gst="with" class="on">With 3% GST</button><button data-gst="ex">Before GST</button></div>
 <div class="rates">{''.join(cards)}</div>
 
@@ -260,8 +287,8 @@ def home(d):
 
 <h2>Next trading day ({day(fc['target_date'], '%a %-d %b')}): likely range</h2>
 <div class="fc">{fcs}</div>
-<p class="note">The range is built to catch the next day's rate about 8 times in 10.
-Tested exactly as published (rupee 24K rate, {bt['inr_band80_days']} days): it held {bt['inr_band80_coverage'] * 100:.0f}% of the time.
+<p class="note">The main range is where the next day's rate is most likely to land: about 1 day in 2 (it held {bt['inr_band50_coverage'] * 100:.0f}% of {bt['inr_band80_days']} past days).
+The wider range catches it about 8 times in 10 (held {bt['inr_band80_coverage'] * 100:.0f}%).
 We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend. {live}</p>
 
 <h2>What's pushing gold this week</h2>
@@ -271,7 +298,7 @@ We do not predict up or down: in the same test no model beat simply guessing, so
 <h2>Last 12 months</h2>
 <div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">24K per gram with GST. The bar at the right is the next-day range.</p></div>
 """
-    return page("Gold rate today in India: 24K, 22K, 18K per gram | GoldKyon", body, "/")
+    return page("Gold rate in Tirupati today: 22K, 24K, 18K per gram | GoldKyon", body, "/")
 
 
 def how(d):
@@ -290,7 +317,8 @@ def how(d):
 <h2>The forecast</h2>
 <div class="card"><p style="margin-top:0">We publish a likely range for the next trading day, sized from how much gold and the rupee have been moving recently, and widened for gold's occasional big jumps.</p>
 <table><tr><th>Tested on {bt['test_days']} days ({day(bt['test_from'], '%b %Y')} – {day(bt['test_to'], '%b %Y')})</th><th>Result</th></tr>
-<tr><td>Range should hold 80% of the time (rupee 24K rate, as published, {bt['inr_band80_days']} days)</td><td>held {bt['inr_band80_coverage'] * 100:.1f}%</td></tr>
+<tr><td>Main range should hold 50% of the time (rupee 24K rate, as published)</td><td>held {bt['inr_band50_coverage'] * 100:.1f}%</td></tr>
+<tr><td>Wider range should hold 80% of the time (rupee 24K rate, as published, {bt['inr_band80_days']} days)</td><td>held {bt['inr_band80_coverage'] * 100:.1f}%</td></tr>
 <tr><td>Same range method on the world gold price in dollars</td><td>held {bt['band80_coverage_empirical'] * 100:.1f}%</td></tr>
 <tr><td>Up/down model, right</td><td>{bt['accuracy_model'] * 100:.1f}%</td></tr>
 <tr><td>Always guessing "up", right</td><td>{bt['accuracy_always_up'] * 100:.1f}%</td></tr></table>

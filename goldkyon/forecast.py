@@ -31,9 +31,10 @@ PUBLISHED = ROOT / "data" / "published_rates.csv"
 PUB_FIELDS = ["base_date", "run_at_utc", "usd_oz", "usd_inr", "duty_pct", "tariff_usd_10g",
               "world_value_inr_10g", "24k_ex_gst_10g"]
 OUT = ROOT / "data" / "exports" / "latest.json"
-MODEL_VERSION = "range-ewma-v1"
+MODEL_VERSION = "range-ewma-v2"  # v2 adds the 50% "most likely" range
 LOG_FIELDS = ["run_at_utc", "model_version", "base_date", "target_date", "base_24k_ex_gst_10g",
-              "low_24k_ex_gst_10g", "high_24k_ex_gst_10g", "sigma_pct"]
+              "low_24k_ex_gst_10g", "high_24k_ex_gst_10g", "sigma_pct",
+              "likely_low_24k_ex_gst_10g", "likely_high_24k_ex_gst_10g"]
 
 # Display drivers: (series or key, label, units, usual effect on gold of a RISE, explanation)
 DRIVERS = [
@@ -112,9 +113,17 @@ def append_log(entry):
             rows = list(csv.DictReader(f))
     if any(r["base_date"] == entry["base_date"] for r in rows):
         return False  # first run for a base date wins; the log is never rewritten
+    if LOG.exists():
+        with open(LOG) as f:
+            header = next(csv.reader(f))
+        if header != LOG_FIELDS:  # new columns: rewrite the header only, past values unchanged
+            with open(LOG, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=LOG_FIELDS, restval="")
+                w.writeheader()
+                w.writerows(rows)
     new = not LOG.exists()
     with open(LOG, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
+        w = csv.DictWriter(f, fieldnames=LOG_FIELDS, extrasaction="ignore")
         if new:
             w.writeheader()
         w.writerow(entry)
@@ -134,10 +143,16 @@ def scorecard():
             continue
         actual = float(nxt["base_24k_ex_gst_10g"])
         lo, hi = float(r["low_24k_ex_gst_10g"]), float(r["high_24k_ex_gst_10g"])
-        entries.append({"target_date": r["target_date"], "low": lo, "high": hi, "actual": actual,
-                        "inside": lo <= actual <= hi})
+        e = {"target_date": r["target_date"], "low": lo, "high": hi, "actual": actual,
+             "inside": lo <= actual <= hi}
+        if r.get("likely_low_24k_ex_gst_10g"):
+            llo, lhi = float(r["likely_low_24k_ex_gst_10g"]), float(r["likely_high_24k_ex_gst_10g"])
+            e.update(likely_low=llo, likely_high=lhi, inside_likely=llo <= actual <= lhi)
+        entries.append(e)
     inside = sum(e["inside"] for e in entries)
-    return {"scored": len(entries), "inside": inside, "entries": entries[-30:]}
+    likely = [e for e in entries if "inside_likely" in e]
+    return {"scored": len(entries), "inside": inside, "entries": entries[-30:],
+            "scored_likely": len(likely), "inside_likely": sum(e["inside_likely"] for e in likely)}
 
 
 def published_rows():
@@ -198,6 +213,7 @@ def main():
     stats = M.score(bt)
     inr_bt = M.backtest_inr(rates)
     stats["inr_band80_days"], stats["inr_band80_coverage"] = inr_bt["days"], inr_bt["coverage"]
+    stats["inr_band50_coverage"] = M.backtest_inr(rates, band=M.BAND50)["coverage"]
     fitted = M.Model().fit([r for r in rows if r["target_up"] is not None and r["ewma_var"]])
 
     # Range: gold and rupee volatility, combined through the duty structure in force
@@ -211,11 +227,13 @@ def main():
     w = latest["world_value_inr_10g"] / L_today if latest["tariff_usd_10g"] else 1.0
     sig = math.sqrt((w * sig_gold) ** 2 + sig_fx ** 2)
     lo, hi = L * math.exp(fitted.zq[0] * sig), L * math.exp(fitted.zq[1] * sig)
+    llo, lhi = L * math.exp(fitted.zq50[0] * sig), L * math.exp(fitted.zq50[1] * sig)
 
     entry = {"run_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
              "model_version": MODEL_VERSION, "base_date": base_date, "target_date": target_date,
              "base_24k_ex_gst_10g": round(L_today, 2), "low_24k_ex_gst_10g": round(lo, 2),
-             "high_24k_ex_gst_10g": round(hi, 2), "sigma_pct": round(sig * 100, 3)}
+             "high_24k_ex_gst_10g": round(hi, 2), "sigma_pct": round(sig * 100, 3),
+             "likely_low_24k_ex_gst_10g": round(llo, 2), "likely_high_24k_ex_gst_10g": round(lhi, 2)}
     # Only scheduled GitHub runs write the public track record (manual and local runs never do,
     # so an early manual run can't claim the day's entry).
     scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
@@ -239,6 +257,7 @@ def main():
         "move": move,
         "previous_rates": karat_table(prev_24k),
         "forecast": {"target_date": target_date, "low": karat_table(lo), "high": karat_table(hi),
+                     "likely_low": karat_table(llo), "likely_high": karat_table(lhi),
                      "sigma_pct": entry["sigma_pct"], "logged": logged},
         "drivers": driver_cards(drivers, base_date),
         "backtest": stats,

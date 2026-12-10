@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-10T03:32:15+00:00",
+ "generated_at_utc": "2026-12-10T03:34:02+00:00",
  "base_date": "2026-12-10",
  "rates": {
   "24k": {
@@ -101,6 +101,46 @@
     "with_gst_10g": 102180.1
    }
   },
+  "likely_low": {
+   "24k": {
+    "ex_gst_1g": 12845.16,
+    "with_gst_1g": 13230.51,
+    "ex_gst_10g": 128451.57,
+    "with_gst_10g": 132305.12
+   },
+   "22k": {
+    "ex_gst_1g": 11766.16,
+    "with_gst_1g": 12119.15,
+    "ex_gst_10g": 117661.64,
+    "with_gst_10g": 121191.49
+   },
+   "18k": {
+    "ex_gst_1g": 9633.87,
+    "with_gst_1g": 9922.88,
+    "ex_gst_10g": 96338.68,
+    "with_gst_10g": 99228.84
+   }
+  },
+  "likely_high": {
+   "24k": {
+    "ex_gst_1g": 13090.78,
+    "with_gst_1g": 13483.5,
+    "ex_gst_10g": 130907.79,
+    "with_gst_10g": 134835.02
+   },
+   "22k": {
+    "ex_gst_1g": 11991.15,
+    "with_gst_1g": 12350.89,
+    "ex_gst_10g": 119911.53,
+    "with_gst_10g": 123508.88
+   },
+   "18k": {
+    "ex_gst_1g": 9818.08,
+    "with_gst_1g": 10112.63,
+    "ex_gst_10g": 98180.84,
+    "with_gst_10g": 101126.27
+   }
+  },
   "sigma_pct": 1.604,
   "logged": false
  },
@@ -181,12 +221,15 @@
   "band80_coverage_empirical": 0.802,
   "band80_coverage_normal": 0.791,
   "inr_band80_days": 733,
-  "inr_band80_coverage": 0.82
+  "inr_band80_coverage": 0.82,
+  "inr_band50_coverage": 0.514
  },
  "scorecard": {
   "scored": 0,
   "inside": 0,
-  "entries": []
+  "entries": [],
+  "scored_likely": 0,
+  "inside_likely": 0
  },
  "history": [
   {

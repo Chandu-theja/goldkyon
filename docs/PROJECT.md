@@ -24,6 +24,8 @@ A free public website that tells anyone in India:
 | English only | Regional languages later, if wanted. |
 | All of 18K, 22K, 24K, and per gram | Every rate is exported per 1 g and per 10 g, with and without GST. |
 | No lawyer | Site stays information-only: no buy/sell calls, disclaimer on every page. |
+| Site centred on Tirupati (2026-12-10) | Headline is the estimated Tirupati jeweller 22K rate; national market rate below. |
+| Narrower headline range (2026-12-10) | Main range = 50% (≈₹230 for 22K); 80% shown as the wider range. |
 | Forecast = range + drivers, no up/down % | Backtest showed no direction model beats guessing (see §6). |
 
 ## 3. What has been built
@@ -83,7 +85,8 @@ Rejected: MetalCharts (terms), Yahoo Finance (no redistribution), Stooq (bot wal
 | Check | Result |
 |---|---|
 | Our 24K vs IBJA (4 days, Dec 2026, internal) | median gap 0.3%, max 2.8% (timing: IBJA is ~17:00 IST, our data is later) |
-| Next-day 80% range, 24K rupee rate as published (732 days, 2024–2026) | held **81.8%** |
+| Next-day 80% range ("wider range"), 24K rupee rate as published (733 days, 2024–2026) | held **82.0%** |
+| Next-day 50% range ("main range", the headline) | held **51.4%** |
 | Same method on world gold in USD | held 80.1% |
 | Up/down model | 51.8% right vs 55.9% for always "up" → not published |
 | Our history vs RBI Sovereign Gold Bond prices (10 dates, 2022–2025, all three duty periods) | ours 0.2–1.4% higher, as expected from the futures history and later close |
@@ -98,7 +101,9 @@ Live track record: `data/forecast_log.csv`, scored on the site from the first sc
 1. **Buy the domain** if wanted (goldkyon.in, about ₹500–900/year) and add it in Vercel.
 2. **More jeweller board-rate reports** (any state, any karat) → add rows to
    `config/board_rate_reports.csv`. One report is a thin basis for the estimate.
-3. **Confirm two duty rows** marked `partial` in `config/duty_history.csv` (Jul 2024 split, May 2026
+3. **Tirupati board rates.** The Tirupati estimate uses the Chennai premium until someone reports
+   a Tirupati board rate (link on the site, or add a row to `config/board_rate_reports.csv`).
+4. **Confirm two duty rows** marked `partial` in `config/duty_history.csv` (Jul 2024 split, May 2026
    hike) against the CBIC notification text.
 
 ### Engineering (no owner action needed)
