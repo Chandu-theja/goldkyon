@@ -10,7 +10,7 @@ import statistics
 import sys
 from pathlib import Path
 
-from .collectors import cftc, fred, ibja_reference, xaus
+from .collectors import cftc, ecb, fred, ibja_reference, xaus
 from . import tariffs as tariff_updater
 from .pricing import TARIFF_MAX_AGE_DAYS, decompose, india_rate, load_duties, load_tariffs, tariff_on
 
@@ -97,12 +97,25 @@ def main():
 
     # --- compute Indian rates per gold trading day
     fx_get = fx_lookup(drivers["DEXINUS"])
+    # FRED's USD/INR runs about a week behind; fill the days after its last reading with the
+    # ECB reference rate, so recent days get their own rupee rate instead of being skipped.
+    fred_last = max((r["date"] for r in drivers["DEXINUS"]), default=None)
+    try:
+        ecb_rows = ecb.usd_inr(ecb.since_for(fred_last))
+    except Exception as e:  # never break the build over the fill source
+        log(f"  ECB USD/INR unavailable: {e}")
+        ecb_rows = []
+    ecb_get = fx_lookup(ecb_rows)
     rates, skipped = [], 0
     for g in gold:
         fx, fx_date = fx_get(g["date"])
         fx_source, fx_observed = "FRED DEXINUS", fx_date
+        if fred_last and g["date"] > fred_last:
+            efx, edate = ecb_get(g["date"])
+            if efx is not None and (fx_date is None or edate > fx_date):
+                fx, fx_date, fx_source, fx_observed = efx, edate, "ECB reference", edate
         if fx_date and fx_date != g["date"]:
-            fx_source = f"FRED DEXINUS (carried from {fx_date})"
+            fx_source = f"{fx_source} (carried from {fx_date})"
         # Only the latest row may use the live rate, and only when FRED has no same-day value.
         # (Deciding by the data, not the machine clock, keeps local and GitHub runs identical.)
         if g is gold[-1] and fx_date != g["date"]:

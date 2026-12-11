@@ -17,11 +17,11 @@
 <h2>The forecast</h2>
 <div class="card"><p style="margin-top:0">We publish a likely range for the next trading day, sized from how much gold and the rupee have been moving recently, and widened for gold's occasional big jumps.</p>
 <table><tr><th>Tested on 732 days (Jan 2024 – Dec 2026)</th><th>Result</th></tr>
-<tr><td>Main range should hold 50% of the time (rupee 24K rate, as published)</td><td>held 50.2%</td></tr>
-<tr><td>Wider range should hold 80% of the time (rupee 24K rate, as published, 733 days)</td><td>held 81.3%</td></tr>
+<tr><td>Main range should hold 50% of the time (rupee 24K rate, as published)</td><td>held 50.3%</td></tr>
+<tr><td>Wider range should hold 80% of the time (rupee 24K rate, as published, 734 days)</td><td>held 81.3%</td></tr>
 <tr><td>Same range method on the world gold price in dollars</td><td>held 80.1%</td></tr>
-<tr><td>Up/down model, right</td><td>51.8%</td></tr>
-<tr><td>Always guessing "up", right</td><td>55.7%</td></tr></table>
+<tr><td>Up/down model, right</td><td>51.9%</td></tr>
+<tr><td>Always guessing "up", right</td><td>55.9%</td></tr></table>
 <p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened.</p></div>
 <h2>Sources</h2>
 <div class="card"><p style="margin:0">World gold: xaus.com. Rupee rate, US interest rates, inflation expectations, dollar index, oil, VIX: FRED (Federal Reserve Bank of St. Louis). Trader positions: US CFTC. Import duty and tariff values: CBIC notifications. All free and public; our computed rates are open data.</p></div>
@@ -35,4 +35,26 @@ document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()
  document.querySelectorAll('[data-with]').forEach(e=>{e.textContent=on==='with'?e.dataset.with:e.dataset.ex});
  document.querySelectorAll('.gstlabel').forEach(e=>{e.textContent=on==='with'?'with 3% GST':'before GST'});
 }));
+// Live price: recompute every figure from the current world gold price (our /api/live, cached 60 s).
+(()=>{const g=window.GK;if(!g)return;
+const inr=v=>'₹'+Math.round(Math.abs(v)).toLocaleString('en-IN');
+const sg=v=>{v=Math.round(v);return (v>0?'+':v<0?'−':'±')+inr(v)};
+const gst=()=>{const b=document.querySelector('[data-gst].on');return b?b.dataset.gst:'ex'};
+async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
+ if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
+ const t=new Date(Date.parse(r.as_of)+19800000);if(t.toISOString().slice(0,10)!==g.base_date)return;
+ const w=r.usd_oz/31.1034768*10*r.usd_inr,a=g.tariff?g.tariff*r.usd_inr:w,L=(w+a*g.duty/100)/10;
+ if(!(Math.abs(L/g.L0-1)<0.08))return;
+ const on=gst();
+ document.querySelectorAll('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');
+  const ex=L*+e.dataset.m-(+(e.dataset.b||0)),f=s?sg:inr;
+  if(e.hasAttribute('data-with')){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=on==='with'?e.dataset.with:e.dataset.ex}
+  else e.textContent=f(ex);
+  if(s){e.classList.toggle('up',Math.round(ex)>0);e.classList.toggle('down',Math.round(ex)<0)}});
+ const tot=L-g.prev24,parts=[['world gold price',tot-g.rupee-g.dutychg],['rupee vs dollar',g.rupee],['import duty',g.dutychg]];
+ const big=parts.reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x),ld=document.getElementById('lead');
+ if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
+ const u=document.getElementById('upd'),hm=t.toISOString().slice(11,16);
+ if(u)u.textContent='live world price at '+hm+' IST';}
+tick();setInterval(()=>{if(!document.hidden)tick()},60000);})();
 </script></body></html>

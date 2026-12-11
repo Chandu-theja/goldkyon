@@ -70,8 +70,9 @@ Next-day ranges only: a 50% "main range" (the headline) and an 80% "wider range"
 
 ## Schedule
 
-GitHub Actions runs Mon–Fri every hour 09:00–21:00 IST (the first run, before 10:30, logs the
-board-rate estimates) and at 17:30 IST (evening: logs the scored forecast). Vercel redeploys on every push. Details and the
+GitHub Actions runs Mon–Fri at :47 past every hour 08:47–20:47 IST, plus 09:17 and 10:17 (the first
+run before 10:30 logs the board-rate estimates), and at 17:37 IST (evening: logs the scored forecast).
+Between runs the open page follows the live world price through `api/live.js` (CDN-cached 60 s). Vercel redeploys on every push. Details and the
 Tirupati board-rate logic: [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Known limits

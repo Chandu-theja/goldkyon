@@ -249,7 +249,9 @@ def main():
     evening = os.environ.get("RUN_SLOT", "evening") == "evening"
     logged = append_log(entry) if (scheduled and evening) else False
     move, prev_24k = compare_with_published(latest, move, rates[-2]["24k_ex_gst_10g"], rates[-2]["date"])
-    if scheduled:
+    # Every GitHub run (scheduled or started by hand) records the rate it put on the site, with
+    # its time: that is what visitors saw, and board-rate reports are paired with these snapshots.
+    if scheduled or os.environ.get("GITHUB_ACTIONS") == "true":
         append_published(latest, entry["run_at_utc"])
     rate24 = {r["date"]: r["24k_ex_gst_10g"] / 10 for r in rates}
     # The board-rate estimate is logged only by the 09:00 IST run, before associations announce.
@@ -277,6 +279,12 @@ def main():
         "backtest": stats,
         "scorecard": scorecard(),
         "board_scorecards": board.scorecards(),
+        "board_premiums": board.premiums(board.load_reports(), rate24),
+        # what the page needs to recompute today's rates and tomorrow's ranges from the live price
+        "live_params": {"duty_pct": latest["duty_pct"], "tariff_usd_10g": latest["tariff_usd_10g"],
+                        "usd_inr": latest["usd_inr"], "usd_oz": latest["usd_oz"],
+                        "sigma": sig, "zq80": list(fitted.zq), "zq50": list(fitted.zq50),
+                        "target_shift": L / L_today, "base_date": base_date},
         "history": history,
         # changes in the duty RATE only (fortnightly tariff-value revisions are routine)
         "duty_changes": [{"date": b["date"], "from_pct": a["duty_pct"], "to_pct": b["duty_pct"]}

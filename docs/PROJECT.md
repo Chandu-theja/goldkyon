@@ -32,6 +32,8 @@ A free public website, centred on **Tirupati**, that tells anyone:
 | 12-10 | Site designed for Tirupati | Headline is the estimated Tirupati 22K board rate; 22K listed first. |
 | 12-10 | Log the 9 AM estimate vs the board rate | Public track record of the Tirupati estimate (§6). |
 | 12-10 | Track GRT & Khazana (Chennai) as well | Second board-rate box with today's estimate, tomorrow's range and its own 9 AM track record. |
+| 12-11 | Page follows the live price | GitHub fired 2 of 14 scheduled runs on 12-11 and the page sat 6 h on an old dip (₹283 below GRT). A cached Vercel function now feeds the live world price to the page. |
+| 12-11 | Pair each board-rate report with the market rate when the board was set | Shops set the board in the morning from the previous close. Pairing with the same day's close turned a 0.3% margin into 4% on a day gold fell 4%. |
 | 12-10 | Quality over false precision | ±₹10 next-day calls are impossible (22K moves ~₹128/day; ≤₹10 on 4% of days). Precision goes into today's board rate (tracked publicly); site refreshes hourly. |
 | 12-10 | Don't use Goodreturns data | Their terms forbid copying or republishing; their Tirupati page shows the India figures. |
 
@@ -59,7 +61,8 @@ A free public website, centred on **Tirupati**, that tells anyone:
 ### Phase 3 — Tirupati and live operation (12-10)
 - **Vercel**: team `dharsangroups`, project `goldkyon`, static `site/` via `vercel.json`, connected
   to the GitHub repo (auto-deploy on every push).
-- **Hourly refresh 09:00–21:00 IST** plus the 17:30 evening run (see §4); the page shows when it was last updated.
+- **Hourly refresh 08:47–20:47 IST** plus the 17:37 evening run (see §4). Between runs the open page
+  follows the live world price itself (`api/live.js`, see §4a).
 - **Tirupati headline**: estimated jeweller board rate = market rate + the margin learned from
   reported Tirupati board rates (first report: 22K ₹12,050, 12-10 → +1.6%). Falls back to the state's,
   then any reported margin, and says so on the page.
@@ -75,11 +78,21 @@ A free public website, centred on **Tirupati**, that tells anyone:
 
 | Time (IST, Mon–Fri) | Run | Does |
 |---|---|---|
-| 09:00–21:00, hourly | Live refresh | Fresh rates, range, drivers. The first run of the day (09:00, never after 10:30) **logs the Tirupati and GRT & Khazana board-rate estimates**. Never writes the forecast log. |
-| 17:30 | Evening | Same, after IBJA's afternoon rate; **logs the scored forecast** (the timing the range was tested at). |
+| :47 every hour 08:47–20:47, plus 09:17 and 10:17 | Refresh | Fresh rates, range, drivers, and a snapshot row in `data/published_rates.csv`. The first run of the day before 10:30 **logs the Tirupati and GRT & Khazana board-rate estimates** (four chances: 08:47, 09:17, 09:47, 10:17). Never writes the forecast log. |
+| 17:37 | Evening | Same, after IBJA's afternoon rate; **logs the scored forecast** (the timing the range was tested at). |
 | Any push | Vercel | Redeploys the site within about a minute. |
 
-GitHub may start scheduled runs 5–30 minutes late. No runs at weekends (markets closed).
+GitHub starts scheduled runs late and drops many of them, worst on :00 and :30. On 12-11 only 2 of
+14 hourly runs fired, so the crons use off minutes (:17, :47, :07). No runs at weekends (markets closed).
+
+### 4a. Live price on the page
+`api/live.js` (Vercel function) returns the current world gold price and rupee rate from xaus.com,
+cached by the CDN for 60 s, so all visitors share one upstream call a minute (xaus fair use). The
+page re-fetches every minute while open. Every rupee figure on the page is today's 24K rate × a
+fixed multiplier, minus a fixed base for "vs previous day" figures; the build writes both into
+`data-m`/`data-b` attributes. The page recomputes all of them: market rates, board-rate estimates,
+tomorrow's ranges and the why-it-moved total. It updates only when the live price is for the page's
+own day (IST) and within 8% of the built rate; otherwise the built figures stay.
 Each run: tests → `goldkyon.build` → `goldkyon.forecast` → `goldkyon.site` → commit → GitHub issue
 "Daily build needs attention" if anything failed or needs a human. The private SQLite database
 (holds IBJA reference rates) stays in the Actions cache, never in git.
@@ -92,7 +105,18 @@ world gold price (trades overnight), the rupee rate (live from early morning), a
 landed price; the association adds its local margin; shops such as Khazana and GRT display the result.
 
 GoldKyon computes the landed (market) rate at 09:00 IST and adds the margin learned from reported
-Tirupati board rates, so the estimate exists before the shops update. Limits: the margin moves with
+Tirupati board rates, so the estimate exists before the shops update.
+
+**Pairing a report with our rate** (`board.market_when_set`). The margin is board rate ÷ our rate at
+the moment the board was set:
+1. If the report has a time (`seen_at_utc` in `config/board_rate_reports.csv`), use our snapshot
+   closest to it, if one is within 90 minutes.
+2. Otherwise use our first snapshot that morning (before 10:30 IST).
+3. Otherwise use the previous trading day's close, which is what the morning board is based on.
+
+The same day's close is never used: on 12-10 gold fell 4% after the boards were set, and pairing with
+that close made a 0.3–0.6% margin look like 4%. GRT reports to date: 12-10 ₹12,010 and ₹12,025
+(+0.6%, +0.8% vs the 12-09 close); 12-11 ₹11,780 at 17:35 IST (vs the snapshot at that time). Limits: the margin moves with
 import tightness, wedding/festival demand and dealer discounts; associations round their figures
 (₹10–30); a big intraday move can bring a second, afternoon rate (our 17:30 run catches up).
 
@@ -146,7 +170,8 @@ board rate on X of Y days" with a day-by-day table.
 |---|---|
 | `goldkyon/build.py` | Daily pipeline |
 | `goldkyon/pricing.py` | Price formula, duty/tariff lookup, move split |
-| `goldkyon/collectors/` | xaus, FRED, CFTC, CBIC, IBJA reference |
+| `goldkyon/collectors/` | xaus, FRED, ECB (USD/INR after FRED's last day), CFTC, CBIC, IBJA reference |
+| `api/live.js` | Vercel function: live world price for the page, CDN-cached 60 s |
 | `goldkyon/tariffs.py` | CBIC tariff updater (`--backfill ID…`) |
 | `goldkyon/model.py` | Features, backtests (50% and 80% ranges) |
 | `goldkyon/forecast.py` | Next-day ranges, drivers, logs, scorecards |

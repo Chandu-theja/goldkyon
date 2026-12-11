@@ -55,6 +55,8 @@ def fx_label(src):
         return "live market rate"
     if "carried from" in src:
         return "official rate of " + day(src.split("carried from ")[1].rstrip(")"), "%-d %b") + ", latest published"
+    if src.startswith("ECB"):
+        return "official rate, European Central Bank"
     return "official rate, Federal Reserve"
 
 
@@ -64,9 +66,9 @@ def esc(s):
 
 # ------------------------------------------------------------------ board-rate estimates
 def city_premium(d, city=None, state=None):
-    """(premium, basis) for a place, from all reports to date (see goldkyon.board)."""
-    return board.premium(board.load_reports(), {h["date"]: h["k24_with_gst_1g"] / 1.03 for h in d["history"]},
-                         city=city or CITY, state=state or CITY_STATE)
+    """(premium, basis) for a place, as the forecast step computed it (see goldkyon.board)."""
+    bp = d.get("board_premiums", {}).get(city or CITY)
+    return (bp["premium"], bp["basis"]) if bp else None
 
 
 # ------------------------------------------------------------------ chart
@@ -165,12 +167,54 @@ document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()
  document.querySelectorAll('[data-with]').forEach(e=>{e.textContent=on==='with'?e.dataset.with:e.dataset.ex});
  document.querySelectorAll('.gstlabel').forEach(e=>{e.textContent=on==='with'?'with 3% GST':'before GST'});
 }));
+// Live price: recompute every figure from the current world gold price (our /api/live, cached 60 s).
+(()=>{const g=window.GK;if(!g)return;
+const inr=v=>'\u20b9'+Math.round(Math.abs(v)).toLocaleString('en-IN');
+const sg=v=>{v=Math.round(v);return (v>0?'+':v<0?'\u2212':'\u00b1')+inr(v)};
+const gst=()=>{const b=document.querySelector('[data-gst].on');return b?b.dataset.gst:'ex'};
+async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
+ if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
+ const t=new Date(Date.parse(r.as_of)+19800000);if(t.toISOString().slice(0,10)!==g.base_date)return;
+ const w=r.usd_oz/31.1034768*10*r.usd_inr,a=g.tariff?g.tariff*r.usd_inr:w,L=(w+a*g.duty/100)/10;
+ if(!(Math.abs(L/g.L0-1)<0.08))return;
+ const on=gst();
+ document.querySelectorAll('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');
+  const ex=L*+e.dataset.m-(+(e.dataset.b||0)),f=s?sg:inr;
+  if(e.hasAttribute('data-with')){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=on==='with'?e.dataset.with:e.dataset.ex}
+  else e.textContent=f(ex);
+  if(s){e.classList.toggle('up',Math.round(ex)>0);e.classList.toggle('down',Math.round(ex)<0)}});
+ const tot=L-g.prev24,parts=[['world gold price',tot-g.rupee-g.dutychg],['rupee vs dollar',g.rupee],['import duty',g.dutychg]];
+ const big=parts.reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x),ld=document.getElementById('lead');
+ if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
+ const u=document.getElementById('upd'),hm=t.toISOString().slice(11,16);
+ if(u)u.textContent='live world price at '+hm+' IST';}
+tick();setInterval(()=>{if(!document.hidden)tick()},60000);})();
 """
 
 
-def both(with_v, ex_v, cls=""):
+_L0 = [None]  # today's 24K before-GST rate per gram that the page was built with
+
+
+def lv(ex, b=0.0, signed=False):
+    """Attributes that let the page recompute a before-GST figure from the live price.
+
+    Every rupee figure on the page is (today's 24K rate x a fixed multiplier) minus a fixed base,
+    so the browser shows: live 24K rate x data-m - data-b (with GST: that x 1.03)."""
+    if not _L0[0]:
+        return ""
+    return (f' data-m="{(ex + b) / _L0[0]:.8f}"' + (f' data-b="{b:.2f}"' if b else "")
+            + (' data-s="1"' if signed else ""))
+
+
+def both(with_v, ex_v, cls="", live=""):
     """A number that flips between with-GST and before-GST with the toggle."""
-    return f'<span class="{cls}" data-with="{esc(with_v)}" data-ex="{esc(ex_v)}">{esc(ex_v)}</span>'
+    return f'<span class="{cls}" data-with="{esc(with_v)}" data-ex="{esc(ex_v)}"{live}>{esc(ex_v)}</span>'
+
+
+def one(ex, live_b=None, signed=False):
+    """A before-GST-only figure (board rates) that also follows the live price."""
+    txt = signed_inr(ex) if signed else inr(ex)
+    return f'<span{lv(ex, live_b or 0.0, signed)}>{txt}</span>'
 
 
 def updated_ist(iso_utc):
@@ -218,20 +262,21 @@ def board_box(d, city, state, label, main):
     lo = fc["likely_low"]["22k"]["ex_gst_1g"] * (1 + prem)
     hi = fc["likely_high"]["22k"]["ex_gst_1g"] * (1 + prem)
     tmr = day(fc["target_date"], "%a %-d %b")
-    others = " · ".join(f"{name} about <b>{inr(est[k])}</b>" for k, name, _ in KARATS if k != "22k")
+    others = " · ".join(f"{name} about <b>{one(est[k])}</b>" for k, name, _ in KARATS if k != "22k")
     title = f"22K jewellery gold in {CITY} today" if main else f"22K board rate today: {esc(label)}"
     ask = (f' Seen a {esc(city)} board rate today? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.'
            if main else "")
     html_ = f"""<div class="{'hero' if main else 'hero alt'}"><div class="hk">{title}</div>
-<div class="hv">about {inr(est['22k'])}<span> per gram</span></div>
+<div class="hv">about {one(est['22k'])}<span> per gram</span></div>
 <div class="hs">Estimated board rate, before GST and making charges. {others}.</div>
-<div class="hs tm">Tomorrow ({tmr}), 22K most likely: <b>{inr(lo)} – {inr(hi)}</b></div>
+<div class="hs tm">Tomorrow ({tmr}), 22K most likely: <b>{one(lo)} – {one(hi)}</b></div>
 <div class="hn">Board rate = market rate + {prem * 100:.1f}% margin ({esc(basis)}).{ask}</div>{board_record(d, city, label)}</div>"""
     return html_, (label, lo, hi)
 
 
 def home(d):
     r, prev, mv, fc = d["rates"], d["previous_rates"], d["move"], d["forecast"]
+    _L0[0] = r["24k"]["ex_gst_1g"]
     vs_label = day(mv["compared_to"], "%a %-d %b") + ("" if mv["basis"] == "published" else " (recalculated)")
     cards = []
     for k, name, purity in KARATS:
@@ -239,24 +284,28 @@ def home(d):
         chg_w, chg_x = now["with_gst_1g"] - before["with_gst_1g"], now["ex_gst_1g"] - before["ex_gst_1g"]
         cls = "up" if chg_x > 0 else "down" if chg_x < 0 else ""
         cards.append(f"""<div class="rate"><div class="k">{name}</div><div class="p">{purity}</div>
-<div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
-<div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']))} per 10 g ·
-<span class="{cls}">{both(signed_inr(chg_w), signed_inr(chg_x))}</span> vs {vs_label}</div></div>""")
+<div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']), live=lv(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
+<div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']), live=lv(now['ex_gst_10g']))} per 10 g ·
+{both(signed_inr(chg_w), signed_inr(chg_x), cls, live=lv(chg_x, before['ex_gst_1g'], True))} vs {vs_label}</div></div>""")
 
     since = "" if mv["rupee_effect_is_one_day"] else f" (since {day(mv['rupee_effect_since'], '%-d %b')})"
     rows = [("World gold price", mv["from_world_gold"]), (f"Rupee vs dollar{since}", mv["from_rupee"]),
             ("Import duty", mv["from_duty"])]
-    why = "".join(f"<div>{esc(a)}</div><div class='{'up' if b > 0 else 'down' if b < 0 else ''}'>{signed_inr(b / 10)}</div>"
-                  for a, b in rows)
-    why += f"<div class='total'>24K change per gram (before GST)</div><div class='total'>{signed_inr(mv['change_24k_10g'] / 10)}</div>"
+    prev24 = prev["24k"]["ex_gst_1g"]
+    rest = (mv["from_rupee"] + mv["from_duty"]) / 10
+    why = "".join(f"<div>{esc(a)}</div><div class='{'up' if b > 0 else 'down' if b < 0 else ''}'"
+                  f"{lv(b / 10, prev24 + rest, True) if i == 0 else ''}>{signed_inr(b / 10)}</div>"
+                  for i, (a, b) in enumerate(rows))
+    why += (f"<div class='total'>24K change per gram (before GST)</div>"
+            f"<div class='total'{lv(mv['change_24k_10g'] / 10, prev24, True)}>{signed_inr(mv['change_24k_10g'] / 10)}</div>")
     biggest = max(rows, key=lambda t: abs(t[1]))
     lead = ("Gold barely moved." if abs(mv["change_24k_10g"]) < 50 else
             f"Gold {'rose' if mv['change_24k_10g'] > 0 else 'fell'} mainly because of the {biggest[0].split(' (')[0].lower()}.")
 
     fcs = "".join(f"""<div class="rate"><div class="k">{name}</div>
-<div class="v" style="font-size:20px">{both(inr(fc['likely_low'][k]['with_gst_1g']), inr(fc['likely_low'][k]['ex_gst_1g']))} – {both(inr(fc['likely_high'][k]['with_gst_1g']), inr(fc['likely_high'][k]['ex_gst_1g']))}</div>
+<div class="v" style="font-size:20px">{both(inr(fc['likely_low'][k]['with_gst_1g']), inr(fc['likely_low'][k]['ex_gst_1g']), live=lv(fc['likely_low'][k]['ex_gst_1g']))} – {both(inr(fc['likely_high'][k]['with_gst_1g']), inr(fc['likely_high'][k]['ex_gst_1g']), live=lv(fc['likely_high'][k]['ex_gst_1g']))}</div>
 <div class="sub">per gram, <span class="gstlabel">before GST</span></div>
-<div class="sub wide">Wider range: {both(inr(fc['low'][k]['with_gst_1g']), inr(fc['low'][k]['ex_gst_1g']))} – {both(inr(fc['high'][k]['with_gst_1g']), inr(fc['high'][k]['ex_gst_1g']))}</div></div>""" for k, name, _ in KARATS)
+<div class="sub wide">Wider range: {both(inr(fc['low'][k]['with_gst_1g']), inr(fc['low'][k]['ex_gst_1g']), live=lv(fc['low'][k]['ex_gst_1g']))} – {both(inr(fc['high'][k]['with_gst_1g']), inr(fc['high'][k]['ex_gst_1g']), live=lv(fc['high'][k]['ex_gst_1g']))}</div></div>""" for k, name, _ in KARATS)
     bt = d["backtest"]
     sc = d["scorecard"]
     live = (f"Live record so far: wider range held {sc['inside']} of {sc['scored']} days"
@@ -282,10 +331,10 @@ def home(d):
             board_ranges.append(rng)
     hero = "".join(boxes)
     board_fc = ("<p class=\"note\"><b>Board rates tomorrow</b> (22K, before GST, main range): "
-                + " · ".join(f"{esc(lb)} {inr(lo)} – {inr(hi)}" for lb, lo, hi in board_ranges) + "</p>") if board_ranges else ""
+                + " · ".join(f"{esc(lb)} {one(lo)} – {one(hi)}" for lb, lo, hi in board_ranges) + "</p>") if board_ranges else ""
     body = f"""
 <h1>Gold rate in {CITY} today</h1>
-<p class="asof">For {day(d['base_date'])}, updated {updated_ist(d['generated_at_utc'])}. Refreshed every hour, 9 AM to 9 PM, Monday to Friday.</p>
+<p class="asof">For {day(d['base_date'])}, <span id="upd">updated {updated_ist(d['generated_at_utc'])}</span>. The page follows the live world gold price while it is open.</p>
 {hero}
 <h2>Market rate (same across India)</h2>
 <p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.
@@ -294,7 +343,7 @@ Shop boards (GRT, Khazana and others) show this plus their association's margin,
 <div class="rates">{''.join(cards)}</div>
 
 <h2>Why it moved since {day(mv['compared_to'], '%a %-d %b')}</h2>
-<div class="card"><p style="margin-top:0">{esc(lead)}</p><div class="why">{why}</div>
+<div class="card"><p style="margin-top:0" id="lead">{esc(lead)}</p><div class="why">{why}</div>
 <p class="note">Inputs: rupee {inputs['usd_inr']:.2f} per dollar ({esc(fx_label(inputs['fx_source']))}); import duty {inputs['duty_pct']:g}% on the {esc(inputs['duty_basis'])}{f" of ${inputs['tariff_usd_10g']:,.0f} per 10 g" if inputs['tariff_usd_10g'] else ""}.</p></div>
 
 <h2>Next trading day ({day(fc['target_date'], '%a %-d %b')}): likely range</h2>
@@ -313,6 +362,12 @@ We do not predict up or down: in the same test no model beat simply guessing, so
 <h2>Last 12 months</h2>
 <div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">24K per gram with GST. The bar at the right is the next-day range.</p></div>
 """
+    lp = d.get("live_params") or {}
+    gk = {"L0": _L0[0], "base_date": d["base_date"], "duty": lp.get("duty_pct", inputs["duty_pct"]),
+          "tariff": lp.get("tariff_usd_10g", inputs["tariff_usd_10g"]), "prev24": prev["24k"]["ex_gst_1g"],
+          "rupee": mv["from_rupee"] / 10, "dutychg": mv["from_duty"] / 10}
+    body += f"<script>window.GK={json.dumps(gk)};</script>"
+    _L0[0] = None
     return page("Gold rate in Tirupati today: 22K, 24K, 18K per gram | GoldKyon", body, "/")
 
 

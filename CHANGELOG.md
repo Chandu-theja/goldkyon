@@ -3,6 +3,27 @@
 All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
+## 2026-12-11
+
+### Fixed
+- **Page went stale during a big move.** GitHub fired only 2 of 14 scheduled runs today, so the
+  page sat on the 11:35 IST price (a dip) for six hours. The GRT box showed 22K Rs 11,497 while GRT's
+  board said Rs 11,780. The page now follows the live world price on its own: `api/live.js`
+  (Vercel function, CDN-cached 60 s) and the page script recompute every figure each minute.
+  Crons moved to off minutes (:17, :47, :07), with four morning chances to log the board estimate.
+- **"vs previous day" skipped a day.** FRED's USD/INR runs about a week late, so 10 Dec had no rupee
+  rate and was dropped; today compared with 9 Dec (−Rs 527 on 22K, really a two-day fall).
+  Days after FRED's last value now use the ECB reference rate (`collectors/ecb.py`).
+- **Board-rate margins paired with the wrong market rate.** A report was compared with the same
+  day's close; boards are set in the morning from the previous close. Now paired with our snapshot
+  nearest the time the board was seen, else that morning's snapshot, else the previous close
+  (`board.market_when_set`). New optional `seen_at_utc` column in `config/board_rate_reports.csv`.
+  Every GitHub run (not only scheduled ones) now writes its snapshot to `data/published_rates.csv`.
+
+### Added
+- GRT & Khazana (Chennai) report: 22K Rs 11,780 on 11 Dec, confirmed on grtjewels.com at 17:35 IST
+  (24K Rs 12,860, 18K Rs 9,645).
+
 ## 2026-12-10
 
 ### Changed (night)
