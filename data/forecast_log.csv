@@ -1,2 +1,3 @@
-run_at_utc,model_version,base_date,target_date,base_24k_ex_gst_10g,low_24k_ex_gst_10g,high_24k_ex_gst_10g,sigma_pct
-2026-12-09T19:12:44+00:00,range-ewma-v1,2026-12-09,2026-12-10,127935.93,125441.81,130644.05,1.583
+run_at_utc,model_version,base_date,target_date,base_24k_ex_gst_10g,low_24k_ex_gst_10g,high_24k_ex_gst_10g,sigma_pct,likely_low_24k_ex_gst_10g,likely_high_24k_ex_gst_10g
+2026-12-09T19:12:44+00:00,range-ewma-v1,2026-12-09,2026-12-10,127935.93,125441.81,130644.05,1.583,,
+2026-12-11T05:46:43+00:00,range-ewma-v2,2026-12-11,2026-12-14,126271.39,123526.43,129237.12,1.755,125157.69,127777.11
