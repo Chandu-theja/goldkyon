@@ -3,6 +3,17 @@
 All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
+## 2026-12-12
+
+### Added
+- **Live price box** at the top right of the home page (above the hero on phones): 22K, 24K and
+  18K market rate per gram, up/down against the previous close in rupees and %, world gold in $/oz,
+  USD/INR, and a 24-hour chart of the 22K rate (xaus.com's 5-minute recordings). Refreshes every
+  30 s; prices flash green or red when they move; a pulsing dot means the market is trading, grey
+  means closed (with the time of the last price). Follows the GST toggle.
+- `api/live.js` now also returns the previous close, the last trade time and the last 24 h of
+  5-minute prices (still one CDN-cached response a minute for all visitors).
+
 ## 2026-12-11
 
 ### Fixed

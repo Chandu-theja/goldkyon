@@ -128,6 +128,19 @@ header{display:flex;justify-content:space-between;align-items:baseline;padding-t
 nav a{margin-left:18px;color:var(--muted);text-decoration:none;font-size:15px}
 h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{font-size:19px;margin:36px 0 10px}
 .asof{color:var(--muted);font-size:14px;margin:0 0 18px}
+.top{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+.live{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:22px;font-variant-numeric:tabular-nums}
+.lh{display:flex;align-items:center;gap:7px;font-size:14px}.lh b{white-space:nowrap}
+.lt{color:var(--muted);font-size:12px;margin:0 0 4px 15px}
+.ldot{width:8px;height:8px;border-radius:50%;background:#b9b2a5;flex:none}.ldot.on{background:var(--up);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,122,77,.5)}70%{box-shadow:0 0 0 7px rgba(31,122,77,0)}100%{box-shadow:0 0 0 0 rgba(31,122,77,0)}}
+.lr{display:grid;grid-template-columns:34px auto 1fr;align-items:baseline;gap:6px;padding:3px 0}
+.lk{font-weight:700;font-size:13px;color:var(--muted)}.lv{font-size:20px;font-weight:700;letter-spacing:-.01em;border-radius:4px;padding:0 2px}
+.lc{font-size:12.5px;text-align:right;white-space:nowrap}
+.lv.fu{animation:fu 1.2s}.lv.fd{animation:fd 1.2s}
+@keyframes fu{0%{background:rgba(31,122,77,.22)}100%{background:transparent}}@keyframes fd{0%{background:rgba(179,65,46,.22)}100%{background:transparent}}
+.spark{width:100%;height:60px;display:block;margin:6px 0 2px}.spark .sref{stroke:#b9b2a5;stroke-dasharray:3 3;stroke-width:1;vector-effect:non-scaling-stroke}
+.lm{font-size:12px;color:var(--muted);margin-top:3px}
 .toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
 .toggle button{border:0;background:var(--card);padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;color:var(--muted)}
 .toggle button.on{background:var(--ink);color:#fff}
@@ -158,6 +171,7 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .chart .whisker{stroke:var(--ink);stroke-width:2}.chart .event{stroke:#c9c2b4;stroke-dasharray:3 3}.chart .eventlabel{fill:var(--muted);font-size:10px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
 footer{margin:48px auto 40px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:720px){.top{grid-template-columns:1fr;gap:0}.live{margin:0 0 14px}}
 @media(max-width:640px){.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
 """
 
@@ -167,16 +181,55 @@ document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()
  document.querySelectorAll('[data-with]').forEach(e=>{e.textContent=on==='with'?e.dataset.with:e.dataset.ex});
  document.querySelectorAll('.gstlabel').forEach(e=>{e.textContent=on==='with'?'with 3% GST':'before GST'});
 }));
-// Live price: recompute every figure from the current world gold price (our /api/live, cached 60 s).
+// Live price (our /api/live, CDN-cached 60 s): the top-right box always; the page's own
+// figures only when the live price is for the page's day.
 (()=>{const g=window.GK;if(!g)return;
+const P={'24k':1,'22k':0.916,'18k':0.75};
 const inr=v=>'\u20b9'+Math.round(Math.abs(v)).toLocaleString('en-IN');
 const sg=v=>{v=Math.round(v);return (v>0?'+':v<0?'\u2212':'\u00b1')+inr(v)};
 const gst=()=>{const b=document.querySelector('[data-gst].on');return b?b.dataset.gst:'ex'};
-async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
- if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
- const t=new Date(Date.parse(r.as_of)+19800000);if(t.toISOString().slice(0,10)!==g.base_date)return;
- const w=r.usd_oz/31.1034768*10*r.usd_inr,a=g.tariff?g.tariff*r.usd_inr:w,L=(w+a*g.duty/100)/10;
- if(!(Math.abs(L/g.L0-1)<0.08))return;
+const L24=(usd,fx)=>{const w=usd/31.1034768*10*fx,a=g.tariff?g.tariff*fx:w;return (w+a*g.duty/100)/10};
+const ist=ms=>new Date(ms+19800000);
+const hhmm=ms=>ist(ms).toISOString().slice(11,16);
+let lastL=null;
+function setBoth(e,ex,f){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=gst()==='with'?e.dataset.with:e.dataset.ex}
+function box(r,L){
+ const t=Date.parse(r.last_trade||r.as_of),fresh=Date.now()-t<20*60000;
+ const dot=document.getElementById('ldot'),lt=document.getElementById('lt');
+ dot.classList.toggle('on',fresh);
+ lt.textContent=fresh?'at '+hhmm(t)+' IST':'market closed \u00b7 last price '+ist(t).toUTCString().slice(0,3)+' '+hhmm(t)+' IST';
+ const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;
+ const dir=lastL===null?0:Math.sign(Math.round(L)-Math.round(lastL));
+ for(const k in P){const e=document.querySelector('[data-lk="'+k+'"]');if(!e)continue;
+  setBoth(e,L*P[k],inr);
+  if(dir){e.classList.remove('fu','fd');void e.offsetWidth;e.classList.add(dir>0?'fu':'fd')}
+  const c=document.querySelector('[data-lc="'+k+'"]');
+  if(c&&ref){const ch=(L-ref)*P[k],pc=(L/ref-1)*100;
+   c.className='lc '+(Math.round(ch)>0?'up':Math.round(ch)<0?'down':'');
+   const arrow=Math.round(ch)>0?'\u25b2 ':Math.round(ch)<0?'\u25bc ':'';
+   const f=v=>arrow+sg(v)+' ('+(pc>=0?'+':'\u2212')+Math.abs(pc).toFixed(2)+'%)';
+   setBoth(c,ch,f)}}
+ document.getElementById('lusd').textContent='$'+r.usd_oz.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ document.getElementById('lfx').textContent=r.usd_inr.toFixed(2);
+ if(r.prev_close){const pc=(r.usd_oz/r.prev_close.usd_oz-1)*100,e=document.getElementById('lpct');
+  e.textContent=(pc>=0?'\u25b2 +':'\u25bc \u2212')+Math.abs(pc).toFixed(2)+'%';e.className=pc>0?'up':pc<0?'down':'';
+  const d=new Date(r.prev_close.date+'T00:00:00Z');
+  document.getElementById('lref').textContent='previous close ('+d.toUTCString().slice(0,11).replace(',','')+')'}
+ spark(r,ref);lastL=L}
+function spark(r,ref){const svg=document.getElementById('spark'),pts=(r.points||[]).slice();
+ if(pts.length<2){svg.style.display='none';return}svg.style.display='';
+ if(Date.now()-Date.parse(r.last_trade||r.as_of)<20*60000)pts.push([Date.parse(r.as_of)/1000,r.usd_oz]);
+ const v=pts.map(p=>L24(p[1],r.usd_inr)*0.916),t0=pts[0][0],t1=pts[pts.length-1][0];
+ let lo=Math.min(...v),hi=Math.max(...v);const rf=ref?ref*0.916:null;
+ if(rf){lo=Math.min(lo,rf);hi=Math.max(hi,rf)}if(hi-lo<1){hi+=1;lo-=1}
+ const X=t=>(t-t0)/(t1-t0||1)*260,Y=y=>56-(y-lo)/(hi-lo)*52;
+ const up=rf===null||v[v.length-1]>=rf,col=up?'var(--up)':'var(--down)';
+ const line=pts.map((p,i)=>X(p[0]).toFixed(1)+','+Y(v[i]).toFixed(1)).join(' ');
+ svg.innerHTML=(rf?'<line x1="0" x2="260" y1="'+Y(rf).toFixed(1)+'" y2="'+Y(rf).toFixed(1)+'" class="sref"/>':'')
+  +'<polygon points="0,60 '+line+' 260,60" style="fill:'+col+';opacity:.10"/>'
+  +'<polyline points="'+line+'" style="fill:none;stroke:'+col+';stroke-width:1.8;vector-effect:non-scaling-stroke"/>';
+ document.getElementById('lrange').textContent='22K last 24 h: '+inr(Math.min(...v))+' \u2013 '+inr(Math.max(...v))}
+function page(r,L,t){if(ist(t).toISOString().slice(0,10)!==g.base_date||!(Math.abs(L/g.L0-1)<0.08))return;
  const on=gst();
  document.querySelectorAll('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');
   const ex=L*+e.dataset.m-(+(e.dataset.b||0)),f=s?sg:inr;
@@ -186,9 +239,14 @@ async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-stor
  const tot=L-g.prev24,parts=[['world gold price',tot-g.rupee-g.dutychg],['rupee vs dollar',g.rupee],['import duty',g.dutychg]];
  const big=parts.reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x),ld=document.getElementById('lead');
  if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
- const u=document.getElementById('upd'),hm=t.toISOString().slice(11,16);
- if(u)u.textContent='live world price at '+hm+' IST';}
-tick();setInterval(()=>{if(!document.hidden)tick()},60000);})();
+ const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(t)+' IST'}
+async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
+ if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
+ const L=L24(r.usd_oz,r.usd_inr),t=Date.parse(r.as_of);
+ if(!(Math.abs(L/g.L0-1)<0.25))return;
+ try{box(r,L)}catch(e){}
+ page(r,L,t)}
+tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 """
 
 
@@ -274,6 +332,24 @@ def board_box(d, city, state, label, main):
     return html_, (label, lo, hi)
 
 
+def live_box(d):
+    """Top-right live price box. Built with the page's own rates; the script keeps it live."""
+    r, lp, mv = d["rates"], d.get("live_params") or {}, d["move"]
+    rows = "".join(
+        f'<div class="lr"><span class="lk">{k.upper()}</span>'
+        f'{both(inr(r[k]["with_gst_1g"]), inr(r[k]["ex_gst_1g"]), "lv", f" data-lk=\"{k}\"")}'
+        f'<span class="lc" data-lc="{k}"></span></div>' for k in ("22k", "24k", "18k"))
+    usd = f"${lp['usd_oz']:,.2f}" if lp.get("usd_oz") else ""
+    return f"""<aside class="live" id="live" aria-live="polite">
+<div class="lh"><span class="ldot" id="ldot"></span><b>Live gold price</b></div><div class="lt" id="lt">at {updated_ist(d['generated_at_utc'])}</div>
+{rows}
+<svg class="spark" id="spark" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div class="lm" id="lrange"></div>
+<div class="lm">World gold <b id="lusd">{usd}</b> <span id="lpct"></span> · USD/INR <span id="lfx">{d['inputs']['usd_inr']:.2f}</span></div>
+<div class="lm">Market rate per gram, <span class="gstlabel">before GST</span>; change since the <span id="lref">previous close</span>. Updates every 30 s.</div>
+</aside>"""
+
+
 def home(d):
     r, prev, mv, fc = d["rates"], d["previous_rates"], d["move"], d["forecast"]
     _L0[0] = r["24k"]["ex_gst_1g"]
@@ -333,8 +409,9 @@ def home(d):
     board_fc = ("<p class=\"note\"><b>Board rates tomorrow</b> (22K, before GST, main range): "
                 + " · ".join(f"{esc(lb)} {one(lo)} – {one(hi)}" for lb, lo, hi in board_ranges) + "</p>") if board_ranges else ""
     body = f"""
-<h1>Gold rate in {CITY} today</h1>
-<p class="asof">For {day(d['base_date'])}, <span id="upd">updated {updated_ist(d['generated_at_utc'])}</span>. The page follows the live world gold price while it is open.</p>
+<div class="top"><div><h1>Gold rate in {CITY} today</h1>
+<p class="asof">For {day(d['base_date'])}, <span id="upd">updated {updated_ist(d['generated_at_utc'])}</span>. The page follows the live world gold price while it is open.</p></div>
+{live_box(d)}</div>
 {hero}
 <h2>Market rate (same across India)</h2>
 <p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.

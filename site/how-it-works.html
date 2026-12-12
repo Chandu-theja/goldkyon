@@ -35,16 +35,55 @@ document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()
  document.querySelectorAll('[data-with]').forEach(e=>{e.textContent=on==='with'?e.dataset.with:e.dataset.ex});
  document.querySelectorAll('.gstlabel').forEach(e=>{e.textContent=on==='with'?'with 3% GST':'before GST'});
 }));
-// Live price: recompute every figure from the current world gold price (our /api/live, cached 60 s).
+// Live price (our /api/live, CDN-cached 60 s): the top-right box always; the page's own
+// figures only when the live price is for the page's day.
 (()=>{const g=window.GK;if(!g)return;
+const P={'24k':1,'22k':0.916,'18k':0.75};
 const inr=v=>'₹'+Math.round(Math.abs(v)).toLocaleString('en-IN');
 const sg=v=>{v=Math.round(v);return (v>0?'+':v<0?'−':'±')+inr(v)};
 const gst=()=>{const b=document.querySelector('[data-gst].on');return b?b.dataset.gst:'ex'};
-async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
- if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
- const t=new Date(Date.parse(r.as_of)+19800000);if(t.toISOString().slice(0,10)!==g.base_date)return;
- const w=r.usd_oz/31.1034768*10*r.usd_inr,a=g.tariff?g.tariff*r.usd_inr:w,L=(w+a*g.duty/100)/10;
- if(!(Math.abs(L/g.L0-1)<0.08))return;
+const L24=(usd,fx)=>{const w=usd/31.1034768*10*fx,a=g.tariff?g.tariff*fx:w;return (w+a*g.duty/100)/10};
+const ist=ms=>new Date(ms+19800000);
+const hhmm=ms=>ist(ms).toISOString().slice(11,16);
+let lastL=null;
+function setBoth(e,ex,f){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=gst()==='with'?e.dataset.with:e.dataset.ex}
+function box(r,L){
+ const t=Date.parse(r.last_trade||r.as_of),fresh=Date.now()-t<20*60000;
+ const dot=document.getElementById('ldot'),lt=document.getElementById('lt');
+ dot.classList.toggle('on',fresh);
+ lt.textContent=fresh?'at '+hhmm(t)+' IST':'market closed · last price '+ist(t).toUTCString().slice(0,3)+' '+hhmm(t)+' IST';
+ const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;
+ const dir=lastL===null?0:Math.sign(Math.round(L)-Math.round(lastL));
+ for(const k in P){const e=document.querySelector('[data-lk="'+k+'"]');if(!e)continue;
+  setBoth(e,L*P[k],inr);
+  if(dir){e.classList.remove('fu','fd');void e.offsetWidth;e.classList.add(dir>0?'fu':'fd')}
+  const c=document.querySelector('[data-lc="'+k+'"]');
+  if(c&&ref){const ch=(L-ref)*P[k],pc=(L/ref-1)*100;
+   c.className='lc '+(Math.round(ch)>0?'up':Math.round(ch)<0?'down':'');
+   const arrow=Math.round(ch)>0?'▲ ':Math.round(ch)<0?'▼ ':'';
+   const f=v=>arrow+sg(v)+' ('+(pc>=0?'+':'−')+Math.abs(pc).toFixed(2)+'%)';
+   setBoth(c,ch,f)}}
+ document.getElementById('lusd').textContent='$'+r.usd_oz.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ document.getElementById('lfx').textContent=r.usd_inr.toFixed(2);
+ if(r.prev_close){const pc=(r.usd_oz/r.prev_close.usd_oz-1)*100,e=document.getElementById('lpct');
+  e.textContent=(pc>=0?'▲ +':'▼ −')+Math.abs(pc).toFixed(2)+'%';e.className=pc>0?'up':pc<0?'down':'';
+  const d=new Date(r.prev_close.date+'T00:00:00Z');
+  document.getElementById('lref').textContent='previous close ('+d.toUTCString().slice(0,11).replace(',','')+')'}
+ spark(r,ref);lastL=L}
+function spark(r,ref){const svg=document.getElementById('spark'),pts=(r.points||[]).slice();
+ if(pts.length<2){svg.style.display='none';return}svg.style.display='';
+ if(Date.now()-Date.parse(r.last_trade||r.as_of)<20*60000)pts.push([Date.parse(r.as_of)/1000,r.usd_oz]);
+ const v=pts.map(p=>L24(p[1],r.usd_inr)*0.916),t0=pts[0][0],t1=pts[pts.length-1][0];
+ let lo=Math.min(...v),hi=Math.max(...v);const rf=ref?ref*0.916:null;
+ if(rf){lo=Math.min(lo,rf);hi=Math.max(hi,rf)}if(hi-lo<1){hi+=1;lo-=1}
+ const X=t=>(t-t0)/(t1-t0||1)*260,Y=y=>56-(y-lo)/(hi-lo)*52;
+ const up=rf===null||v[v.length-1]>=rf,col=up?'var(--up)':'var(--down)';
+ const line=pts.map((p,i)=>X(p[0]).toFixed(1)+','+Y(v[i]).toFixed(1)).join(' ');
+ svg.innerHTML=(rf?'<line x1="0" x2="260" y1="'+Y(rf).toFixed(1)+'" y2="'+Y(rf).toFixed(1)+'" class="sref"/>':'')
+  +'<polygon points="0,60 '+line+' 260,60" style="fill:'+col+';opacity:.10"/>'
+  +'<polyline points="'+line+'" style="fill:none;stroke:'+col+';stroke-width:1.8;vector-effect:non-scaling-stroke"/>';
+ document.getElementById('lrange').textContent='22K last 24 h: '+inr(Math.min(...v))+' – '+inr(Math.max(...v))}
+function page(r,L,t){if(ist(t).toISOString().slice(0,10)!==g.base_date||!(Math.abs(L/g.L0-1)<0.08))return;
  const on=gst();
  document.querySelectorAll('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');
   const ex=L*+e.dataset.m-(+(e.dataset.b||0)),f=s?sg:inr;
@@ -54,7 +93,12 @@ async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-stor
  const tot=L-g.prev24,parts=[['world gold price',tot-g.rupee-g.dutychg],['rupee vs dollar',g.rupee],['import duty',g.dutychg]];
  const big=parts.reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x),ld=document.getElementById('lead');
  if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
- const u=document.getElementById('upd'),hm=t.toISOString().slice(11,16);
- if(u)u.textContent='live world price at '+hm+' IST';}
-tick();setInterval(()=>{if(!document.hidden)tick()},60000);})();
+ const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(t)+' IST'}
+async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
+ if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
+ const L=L24(r.usd_oz,r.usd_inr),t=Date.parse(r.as_of);
+ if(!(Math.abs(L/g.L0-1)<0.25))return;
+ try{box(r,L)}catch(e){}
+ page(r,L,t)}
+tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 </script></body></html>

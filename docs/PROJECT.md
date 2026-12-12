@@ -32,6 +32,7 @@ A free public website, centred on **Tirupati**, that tells anyone:
 | 12-10 | Site designed for Tirupati | Headline is the estimated Tirupati 22K board rate; 22K listed first. |
 | 12-10 | Log the 9 AM estimate vs the board rate | Public track record of the Tirupati estimate (§6). |
 | 12-10 | Track GRT & Khazana (Chennai) as well | Second board-rate box with today's estimate, tomorrow's range and its own 9 AM track record. |
+| 12-12 | Live price box, top right | Owner wanted live up/down movement visible, not just the hourly page. |
 | 12-11 | Page follows the live price | GitHub fired 2 of 14 scheduled runs on 12-11 and the page sat 6 h on an old dip (₹283 below GRT). A cached Vercel function now feeds the live world price to the page. |
 | 12-11 | Pair each board-rate report with the market rate when the board was set | Shops set the board in the morning from the previous close. Pairing with the same day's close turned a 0.3% margin into 4% on a day gold fell 4%. |
 | 12-10 | Quality over false precision | ±₹10 next-day calls are impossible (22K moves ~₹128/day; ≤₹10 on 4% of days). Precision goes into today's board rate (tracked publicly); site refreshes hourly. |
@@ -93,6 +94,11 @@ fixed multiplier, minus a fixed base for "vs previous day" figures; the build wr
 `data-m`/`data-b` attributes. The page recomputes all of them: market rates, board-rate estimates,
 tomorrow's ranges and the why-it-moved total. It updates only when the live price is for the page's
 own day (IST) and within 8% of the built rate; otherwise the built figures stay.
+
+The **live price box** (top right, 12-12) uses the same response: 22K/24K/18K market rate, change
+against the previous close (the last xaus daily close before the last trading day, so at weekends
+it shows Friday's move), world $/oz and USD/INR, and a 24-hour chart from xaus.com's 5-minute
+recordings. It refreshes every 30 s. Market open = a 5-minute recording within the last 20 minutes.
 Each run: tests → `goldkyon.build` → `goldkyon.forecast` → `goldkyon.site` → commit → GitHub issue
 "Daily build needs attention" if anything failed or needs a human. The private SQLite database
 (holds IBJA reference rates) stays in the Actions cache, never in git.
