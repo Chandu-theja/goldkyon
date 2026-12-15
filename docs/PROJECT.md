@@ -32,6 +32,7 @@ A free public website, centred on **Tirupati**, that tells anyone:
 | 12-10 | Site designed for Tirupati | Headline is the estimated Tirupati 22K board rate; 22K listed first. |
 | 12-10 | Log the 9 AM estimate vs the board rate | Public track record of the Tirupati estimate (§6). |
 | 12-10 | Track GRT & Khazana (Chennai) as well | Second board-rate box with today's estimate, tomorrow's range and its own 9 AM track record. |
+| 12-15 | Site checks itself daily against GRT/Khazana's own published rates | Owner should never have to find a wrong value: estimates are scored automatically, the margin recalibrates from the last 10 days, misses over ₹40 open a GitHub issue. |
 | 12-15 | Board rate = 09:30 IST market rate × (1 + margin), fixed for the day; page computes today itself | Against the 09:30 price the Chennai margin is steady (~1.8%); against the previous close it scattered 0.8–2.6%. GitHub fired no Monday run until after midnight, so nothing for today may depend on it. |
 | 12-12 | Live price box, top right | Owner wanted live up/down movement visible, not just the hourly page. |
 | 12-11 | Page follows the live price | GitHub fired 2 of 14 scheduled runs on 12-11 and the page sat 6 h on an old dip (₹283 below GRT). A cached Vercel function now feeds the live world price to the page. |
@@ -135,6 +136,15 @@ on days both were reported (Tirupati ₹12,050 vs Chennai ₹12,025 on 12-10, so
   price. On Sunday they show Saturday's.
 - **Market cards, tomorrow's ranges and why-it-moved:** from the live price. When the build is from
   an earlier day, changes are measured from the previous close.
+
+## 5a. Self-check (every run)
+1. **Read:** the shop boards on grtjewels.com and khazanajewellery.com, saved to `data/board_observed.csv`.
+2. **Pair:** each reading with our 09:30 IST rate for that day, from `data/morning_rates.csv`.
+3. **Margin:** the median over the last 10 board days, without revised or late readings.
+4. **Score:** the 09:30 estimate for each day, made with earlier days' data only, against the rate
+   announced that day. This is shown on the page as the accuracy record.
+5. **Alert:** a GitHub issue (emailed to the repo owner) on a miss over ₹40, an unreadable shop page,
+   a missing 09:30 price, a margin outside 0.5–3.5%, or GRT and Khazana disagreeing by more than ₹15.
 
 ## 6. Track records (all public, append-only)
 

@@ -5,6 +5,26 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-15
 
+### Added (afternoon): the site checks itself
+- Every run reads the 22K/24K/18K board rate that **GRT and Khazana publish on their own home pages**
+  (both allow crawling in robots.txt) into `data/board_observed.csv`. The first reading of a board
+  day is its rate. A changed later reading is marked "revised". A first reading after 14:00 IST, on
+  a day gold moved more than 0.7%, is marked "late". Revised and late readings never feed the margin.
+- **The margin recalibrates itself** from the last 10 board days (`MARGIN_WINDOW_DAYS`), so
+  changes in dealer premiums are followed without anyone editing a file.
+- **Automatic accuracy record**: for every day with a 09:30 IST price and an announced rate, the
+  site shows its 09:30 estimate (made with earlier days' data only) against the announced rate
+  (`board.scorecard`).
+- **Alerts**: `board.checks` opens or updates the "Daily build needs attention" GitHub issue when:
+  - today's estimate is more than ₹40 off the announced rate;
+  - neither shop page could be read;
+  - today's 09:30 price is missing;
+  - the margin leaves 0.5–3.5%;
+  - GRT and Khazana disagree by more than ₹15.
+- Fixed: `data/morning_rates.csv` was not in the workflow's commit list, so morning prices
+  recorded by GitHub runs would have been lost.
+
+
 ### Fixed: board rates now match the shops
 - **Wrong pairing, wrong margin.** Board rates are set at about 09:30 IST from that morning's world
   price and then held for the day. We had been comparing reports with the previous close or an

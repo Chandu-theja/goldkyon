@@ -23,7 +23,7 @@ from pathlib import Path
 
 from . import board
 from . import model as M
-from .collectors import xaus
+from .collectors import shopboards, xaus
 from .pricing import GST_PCT, PURITY, decompose, india_rate, landed_24k, load_duties, load_tariffs
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -263,6 +263,16 @@ def main():
             board.record_mornings(xaus.intraday(48), latest["usd_inr"], landed)
         except Exception as e:  # never break the build over this
             print(f"morning rates not recorded: {e}")
+        # Self-check: read the board rate GRT and Khazana publish, record it, score our 09:30
+        # estimate against it and raise anything off as a GitHub issue (data/problems.txt).
+        now = dt.datetime.now(dt.timezone.utc)
+        readings = shopboards.read_all()
+        board.observe(readings, now, latest["24k_ex_gst_10g"] / 10)
+        problems = board.checks(now, readings)
+        if problems:
+            with open(ROOT / "data" / "problems.txt", "a") as f:
+                f.write("".join(f"Board-rate check: {p}\n" for p in problems))
+            print("\n".join(problems))
     # The board-rate estimate is logged only by the 09:00 IST run, before associations announce.
     # Board-rate estimates are logged by the first hourly run of the day, and only before
     # 10:30 IST (05:00 UTC), i.e. before associations announce: a late run never logs.

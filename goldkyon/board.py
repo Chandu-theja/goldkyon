@@ -22,11 +22,17 @@ LOG = ROOT / "data" / "board_estimate_log.csv"
 SNAPSHOTS = ROOT / "data" / "published_rates.csv"  # every rate the site showed, with its time
 MORNING = ROOT / "data" / "morning_rates.csv"  # our rate at 09:30 IST, when associations set the board
 MORNING_FIELDS = ["date", "price_at_utc", "usd_oz", "usd_inr", "r24_ex_gst_1g"]
+OBSERVED = ROOT / "data" / "board_observed.csv"  # shop boards read automatically by each run
+OBS_FIELDS = ["date", "read_at_utc", "source", "city", "state", "karat", "board_rate_1g_ex_gst", "kind"]
+SOURCE_CITY = {"grtjewels.com": ("Chennai", "Tamil Nadu"), "khazanajewellery.com": ("Chennai", "Tamil Nadu")}
+MARGIN_WINDOW_DAYS = 10  # the margin follows the last 10 reported board days (dealer premiums drift)
+ALERT_INR = 40  # an estimate further than this from the announced board rate opens a GitHub issue
+MARGIN_SANE = (0.005, 0.035)
 SET_UTC = (4, 0)  # 09:30 IST: the price the day's board rate is set from
 LOG_FIELDS = ["date", "run_at_utc", "city", "premium_pct", "basis",
               "est_22k_1g_ex_gst", "est_24k_1g_ex_gst", "est_18k_1g_ex_gst"]
 LOG_BEFORE_UTC_HOUR = 5  # 10:30 IST
-GOOD_WITHIN_INR = 40  # "close" for the scorecard: association rounding alone is ~Rs 10-30
+GOOD_WITHIN_INR = 30  # "close" for the scorecard (associations quote in steps of Rs 5)
 
 # (key = city in reports and in the log, state, label shown on the site)
 PLACES = [
@@ -37,10 +43,75 @@ CITY, CITY_STATE = PLACES[0][0], PLACES[0][1]  # the site's home city
 
 
 def load_reports():
-    if not REPORTS.exists():
+    """Board rates people reported (config) plus those read automatically from the shops' sites."""
+    out = []
+    if REPORTS.exists():
+        with open(REPORTS) as f:
+            out += list(csv.DictReader(f))
+    for o in read_observed():
+        note = {"morning": "read automatically", "revised": "revised during the day (read automatically)",
+                "late": "read late on a day gold moved; may be revised (read automatically)"}[o["kind"]]
+        out.append({"date": o["date"], "state": o["state"], "city": o["city"], "karat": o["karat"],
+                    "board_rate_1g_ex_gst": o["board_rate_1g_ex_gst"], "reported_by": o["source"],
+                    "note": note, "seen_at_utc": o["read_at_utc"], "auto": "1"})
+    return out
+
+
+def read_observed():
+    if not OBSERVED.exists():
         return []
-    with open(REPORTS) as f:
+    with open(OBSERVED) as f:
         return list(csv.DictReader(f))
+
+
+def board_day(now):
+    """The board day a shop's page shows at `now` (UTC): from 10:15 IST it is today's rate; before
+    that, the previous board day's. Sunday shows Saturday's. None between 09:30 and 10:15 IST,
+    while shops are switching over."""
+    t = now + dt.timedelta(hours=5, minutes=30)
+    d = t.date()
+    if d.weekday() == 6:
+        return (d - dt.timedelta(days=1)).isoformat()
+    mins = t.hour * 60 + t.minute
+    if 570 <= mins < 615:
+        return None
+    if mins < 570:
+        d -= dt.timedelta(days=1)
+        if d.weekday() == 6:
+            d -= dt.timedelta(days=1)
+    return d.isoformat()
+
+
+def observe(readings, now, r24_now, mornings=None):
+    """Record what the shops' pages show now. First reading of a board day = its rate ("morning");
+    a different later reading = "revised". A first reading after 14:00 IST on a day gold has moved
+    more than 0.7% since 09:30 is "late": it may already be a revision. Returns rows written."""
+    day = board_day(now)
+    if not day or not readings:
+        return []
+    mornings = load_mornings() if mornings is None else mornings
+    have = read_observed()
+    t = now + dt.timedelta(hours=5, minutes=30)
+    late_read = t.date().isoformat() != day or t.hour >= 14
+    moved = (abs(r24_now / mornings[day] - 1) > 0.007) if day in mornings else True
+    rows = []
+    for source, rates in readings.items():
+        city, state = SOURCE_CITY[source]
+        for karat, rate in rates.items():
+            prior = [o for o in have if o["date"] == day and o["source"] == source and o["karat"] == karat]
+            if prior and float(prior[-1]["board_rate_1g_ex_gst"]) == rate:
+                continue
+            kind = "revised" if prior else ("late" if late_read and moved else "morning")
+            rows.append({"date": day, "read_at_utc": now.isoformat(timespec="seconds"), "source": source,
+                         "city": city, "state": state, "karat": karat, "board_rate_1g_ex_gst": rate, "kind": kind})
+    if rows:
+        new = not OBSERVED.exists()
+        with open(OBSERVED, "a", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=OBS_FIELDS)
+            if new:
+                w.writeheader()
+            w.writerows(rows)
+    return rows
 
 
 def _ts(s):
@@ -109,7 +180,7 @@ def market_when_set(report, mornings):
     1.8% on spot); against the previous close it scattered from 0.8% to 2.6%. A report marked as an
     afternoon revision (note contains "revised") has no morning pairing and is not used.
     Returns (r24, how) or (None, None)."""
-    if "revised" in (report.get("note") or "").lower():
+    if "revised" in (report.get("note") or "").lower():  # afternoon revisions and late reads
         return None, None
     r24 = mornings.get(report["date"])
     return (r24, "09:30 IST price") if r24 else (None, None)
@@ -134,6 +205,8 @@ def premium(reports, rate24_by_date=None, before=None, city=CITY, state=CITY_STA
         return out
 
     own = margins(lambda r: r["city"] == city)
+    days = sorted({r["date"] for _, r in own})[-MARGIN_WINDOW_DAYS:]
+    own = [(m, r) for m, r in own if r["date"] in days]
     if own:
         n = len(own)
         return statistics.median(m for m, _ in own), f"from {n} {city} board-rate report{'s' if n > 1 else ''}"
@@ -204,25 +277,64 @@ def read_log():
         return list(csv.DictReader(f))
 
 
-def scorecard(city=CITY, reports=None):
-    """Our logged 9 AM estimate vs every board rate reported for the same day and city."""
-    est = {r["date"]: r for r in read_log() if r["city"] == city}
+def scorecard(city=CITY, reports=None, mornings=None):
+    """Our 09:30 IST estimate vs the board rate announced that day (22K), for every day both exist.
+
+    The estimate for a day uses only the 09:30 IST price and reports from EARLIER days, so it is
+    exactly what the page showed that morning, before the shops announced."""
+    reports = reports if reports is not None else load_reports()
+    mornings = load_mornings() if mornings is None else mornings
     entries = []
-    for r in (reports if reports is not None else load_reports()):
-        e = est.get(r["date"])
-        if r["city"] != city or not e:
+    by_day = {}
+    for r in reports:
+        if r["city"] == city and r["karat"] == "22k" and "revised" not in (r.get("note") or "").lower():
+            by_day.setdefault(r["date"], []).append(r)
+    for day, rs in sorted(by_day.items()):
+        if day not in mornings:
             continue
-        ours = float(e[f"est_{r['karat']}_1g_ex_gst"])
-        actual = float(r["board_rate_1g_ex_gst"])
-        entries.append({"date": r["date"], "karat": r["karat"], "estimate": round(ours),
-                        "board": round(actual), "diff": round(ours - actual)})
-    entries.sort(key=lambda x: x["date"])
+        pb = premium(reports, before=day, city=city, mornings=mornings,
+                     state=next((s for c, s, _ in PLACES if c == city), CITY_STATE))
+        if not pb:
+            continue
+        est = round(mornings[day] * PURITY["22k"] * (1 + pb[0]) / 5) * 5
+        actual = statistics.median(float(r["board_rate_1g_ex_gst"]) for r in rs)
+        entries.append({"date": day, "karat": "22k", "estimate": est, "board": round(actual),
+                        "diff": round(est - actual), "source": ", ".join(sorted({r.get("reported_by", "") for r in rs}))})
     if not entries:
         return {"scored": 0, "entries": []}
     diffs = [abs(x["diff"]) for x in entries]
     return {"scored": len(entries), "within": sum(d <= GOOD_WITHIN_INR for d in diffs),
             "within_inr": GOOD_WITHIN_INR, "median_abs_diff": round(statistics.median(diffs)),
             "entries": entries[-14:]}
+
+
+def checks(now, readings, mornings=None, reports=None):
+    """Problems a human must see (they become a GitHub issue): the site checks itself every run."""
+    mornings = load_mornings() if mornings is None else mornings
+    reports = reports if reports is not None else load_reports()
+    out = []
+    if not readings:
+        out.append("Could not read the board rate from grtjewels.com or khazanajewellery.com "
+                   "(site down, or its page changed): the daily accuracy check is blind until fixed.")
+    t = now + dt.timedelta(hours=5, minutes=30)
+    today = t.date().isoformat()
+    if t.weekday() != 6 and t.hour * 60 + t.minute >= 630 and today not in mornings:
+        out.append(f"No 09:30 IST price recorded for {today}: board-rate estimates fall back to an older day.")
+    for city, state, label in PLACES:
+        pb = premium(reports, city=city, state=state, mornings=mornings)
+        if pb and not (MARGIN_SANE[0] <= pb[0] <= MARGIN_SANE[1]):
+            out.append(f"{label}: margin {pb[0] * 100:.2f}% is outside the usual "
+                       f"{MARGIN_SANE[0] * 100:.1f}-{MARGIN_SANE[1] * 100:.1f}%: check the reports.")
+        sc = scorecard(city, reports, mornings)
+        for e in sc["entries"]:
+            if e["date"] == board_day(now) and abs(e["diff"]) > ALERT_INR:
+                out.append(f"{label} {e['date']}: our 09:30 estimate {e['estimate']} vs announced {e['board']} "
+                           f"(off by Rs {abs(e['diff'])}).")
+    rs = {o["source"]: float(o["board_rate_1g_ex_gst"]) for o in read_observed()
+          if o["date"] == board_day(now) and o["karat"] == "22k" and o["kind"] == "morning"}
+    if len(rs) == 2 and abs(rs["grtjewels.com"] - rs["khazanajewellery.com"]) > 15:
+        out.append(f"GRT and Khazana show different 22K rates today: {rs}.")
+    return out
 
 
 def scorecards(reports=None):

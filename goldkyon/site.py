@@ -344,16 +344,20 @@ Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-
 
 
 def board_record(d, city, label):
-    """Track record of the 09:00 IST estimate against reported board rates for one place."""
+    """Accuracy record: our 09:30 IST estimate vs the board rate actually announced, every day."""
     bs = (d.get("board_scorecards") or {}).get(city) or {"scored": 0}
+    auto = city == "Chennai"
+    how = ("checked automatically every day against the rate GRT and Khazana publish on their own websites"
+           if auto else f"checked against {esc(city)} board rates people report")
     if not bs["scored"]:
-        return (f'<div class="hn">Track record: every weekday at 09:00 IST we save this estimate before the board rate '
-                f'is announced, and score it against the {esc(label)} board rate reported that day. Results appear here.</div>')
-    rows = "".join(f"<tr><td>{day(e['date'], '%-d %b')}</td><td>{e['karat'].upper()}</td><td>{inr(e['estimate'])}</td>"
-                   f"<td>{inr(e['board'])}</td><td>{signed_inr(e['diff'])}</td></tr>" for e in reversed(bs["entries"]))
-    return (f'<details class="hn"><summary>Track record: our 09:00 IST estimate was within {inr(bs["within_inr"])} '
-            f'of the {esc(label)} board rate on {bs["within"]} of {bs["scored"]} days (typical gap {inr(bs["median_abs_diff"])})</summary>'
-            f'<table class="rec"><tr><th>Day</th><th>Karat</th><th>Our 9 AM estimate</th><th>Board rate</th><th>Gap</th></tr>{rows}</table></details>')
+        return f'<div class="hn">Accuracy: our 9:30 AM estimate is {how}. Results appear here.</div>'
+    rows = "".join(f"<tr><td>{day(e['date'], '%a %-d %b')}</td><td>{inr(e['estimate'])}</td>"
+                   f"<td>{inr(e['board'])}</td><td>{signed_inr(e['diff']) if e['diff'] else '₹0'}</td></tr>"
+                   for e in reversed(bs["entries"]))
+    return (f'<details class="hn"><summary>Accuracy: our 9:30 AM estimate was within {inr(bs["within_inr"])} '
+            f'of the announced 22K rate on {bs["within"]} of {bs["scored"]} days (typical gap {inr(bs["median_abs_diff"])}). '
+            f'{how[0].upper() + how[1:]}.</summary>'
+            f'<table class="rec"><tr><th>Day</th><th>Our 9:30 AM estimate</th><th>Announced</th><th>Gap</th></tr>{rows}</table></details>')
 
 
 def r5(x):

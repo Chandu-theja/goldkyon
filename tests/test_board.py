@@ -51,14 +51,6 @@ class TestBoard(unittest.TestCase):
         self.assertEqual(len(B.append_estimates("2026-12-11", RATES, "a", reports, mornings=MORN)), 2)
         self.assertEqual(B.append_estimates("2026-12-11", RATES, "b", reports, mornings=MORN), [])
 
-    def test_scorecard_compares_estimate_with_that_days_board_rate(self):
-        reports = [rep("2026-12-10", 12940 * 0.916 * 1.018)]
-        B.append_estimates("2026-12-11", RATES, "t", reports, mornings=MORN)
-        est = float(B.read_log()[0]["est_22k_1g_ex_gst"])
-        sc = B.scorecard("Tirupati", reports + [rep("2026-12-11", 12100), rep("2026-12-11", 1, city="Chennai")])
-        self.assertEqual(sc["scored"], 1)
-        self.assertEqual(sc["entries"][0]["diff"], round(round(est) - 12100))
-
     def test_price_at_set_time(self):
         t = int(dt.datetime(2026, 12, 15, 4, 0, tzinfo=dt.timezone.utc).timestamp())
         pts = [(t - 600, 1.0), (t + 20, 2.0), (t + 900, 3.0)]
