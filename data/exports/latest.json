@@ -1,24 +1,24 @@
 {
- "generated_at_utc": "2026-12-15T05:03:14+00:00",
+ "generated_at_utc": "2026-12-15T05:12:26+00:00",
  "base_date": "2026-12-15",
  "rates": {
   "24k": {
-   "ex_gst_1g": 12526.55,
-   "with_gst_1g": 12902.34,
-   "ex_gst_10g": 125265.45,
-   "with_gst_10g": 129023.41
+   "ex_gst_1g": 12526.54,
+   "with_gst_1g": 12902.33,
+   "ex_gst_10g": 125265.38,
+   "with_gst_10g": 129023.34
   },
   "22k": {
-   "ex_gst_1g": 11474.32,
+   "ex_gst_1g": 11474.31,
    "with_gst_1g": 11818.54,
-   "ex_gst_10g": 114743.15,
-   "with_gst_10g": 118185.45
+   "ex_gst_10g": 114743.09,
+   "with_gst_10g": 118185.38
   },
   "18k": {
-   "ex_gst_1g": 9394.91,
-   "with_gst_1g": 9676.76,
-   "ex_gst_10g": 93949.09,
-   "with_gst_10g": 96767.56
+   "ex_gst_1g": 9394.9,
+   "with_gst_1g": 9676.75,
+   "ex_gst_10g": 93949.04,
+   "with_gst_10g": 96767.51
   }
  },
  "inputs": {
@@ -247,13 +247,13 @@
  "board_premiums": {
   "Tirupati": {
    "premium": 0.02045,
-   "basis": "margin from 1 Chennai report, plus Tirupati's usual +0.3% vs Chennai",
+   "basis": "margin from 5 Chennai reports, plus Tirupati's usual +0.3% vs Chennai",
    "label": "Tirupati jewellers",
    "state": "Andhra Pradesh"
   },
   "Chennai": {
    "premium": 0.0177,
-   "basis": "from 1 Chennai board-rate report",
+   "basis": "from 5 Chennai board-rate reports",
    "label": "GRT & Khazana (Chennai)",
    "state": "Tamil Nadu"
   }
@@ -267,7 +267,7 @@
   "tariff_usd_10g": 1169.0,
   "usd_inr": 92.273,
   "usd_oz": 3677.06,
-  "sigma": 0.017101037149899932,
+  "sigma": 0.01710103729318888,
   "zq80": [
    -1.2431244167176887,
    1.3179856404405146
@@ -276,7 +276,7 @@
    -0.5045128940437894,
    0.6696965576663376
   ],
-  "target_shift": 0.999999760508584,
+  "target_shift": 1.0000003193220663,
   "base_date": "2026-12-15"
  },
  "history": [
@@ -1290,7 +1290,7 @@
   },
   {
    "date": "2026-12-15",
-   "k24_with_gst_1g": 12902.34
+   "k24_with_gst_1g": 12902.33
   }
  ],
  "duty_changes": [
