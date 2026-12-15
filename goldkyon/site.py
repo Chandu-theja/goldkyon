@@ -152,7 +152,9 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .rate .board{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted)}
 .hero{background:linear-gradient(135deg,#7a1f1f,#a8741a);color:#fff;border-radius:14px;padding:20px 22px;margin:6px 0 4px}
 .hero .hk{font-weight:600;opacity:.9}.hero .hv{font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0}
-.hero .hv span{font-size:16px;font-weight:500;opacity:.85}.hero .hs{font-size:15px;font-variant-numeric:tabular-nums}
+.hero .hv .u{font-size:16px;font-weight:500;opacity:.85}.hero .hs{font-size:15px;font-variant-numeric:tabular-nums}
+.hero .est{font-size:12px;font-weight:600;background:rgba(255,255,255,.18);border-radius:10px;padding:1px 8px;margin-left:4px;vertical-align:2px}
+.hero .bchg{font-size:15px;font-weight:600;letter-spacing:0;margin-left:6px}.hero .bchg.up,.hero .bchg.down{color:#fff}
 .hero.alt{background:linear-gradient(135deg,#3b3326,#6f5a35)}.hero .tm{margin-top:6px}.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
 .fc .wide{margin-top:6px}
 .up{color:var(--up)}.down{color:var(--down)}
@@ -175,77 +177,122 @@ footer{margin:48px auto 40px;font-size:13px;color:var(--muted);border-top:1px so
 @media(max-width:640px){.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
 """
 
-JS = """
+JS = r"""
 document.querySelectorAll('[data-gst]').forEach(b=>b.addEventListener('click',()=>{
  const on=b.dataset.gst;document.querySelectorAll('[data-gst]').forEach(x=>x.classList.toggle('on',x.dataset.gst===on));
  document.querySelectorAll('[data-with]').forEach(e=>{e.textContent=on==='with'?e.dataset.with:e.dataset.ex});
  document.querySelectorAll('.gstlabel').forEach(e=>{e.textContent=on==='with'?'with 3% GST':'before GST'});
 }));
-// Live price (our /api/live, CDN-cached 60 s): the top-right box always; the page's own
-// figures only when the live price is for the page's day.
+// Live feed (our /api/live, CDN-cached 60 s). Everything for today is computed here from it, so the
+// page is right even when the scheduled rebuild runs late:
+//  - board rates: our 09:30 IST rate (when associations set the board) + each place's margin,
+//    fixed for the day like the shop boards;
+//  - market rates, changes, tomorrow's ranges and the live box: from the live price.
 (()=>{const g=window.GK;if(!g)return;
 const P={'24k':1,'22k':0.916,'18k':0.75};
-const inr=v=>'\u20b9'+Math.round(Math.abs(v)).toLocaleString('en-IN');
-const sg=v=>{v=Math.round(v);return (v>0?'+':v<0?'\u2212':'\u00b1')+inr(v)};
+const inr=v=>'₹'+Math.round(Math.abs(v)).toLocaleString('en-IN');
+const sg=v=>{v=Math.round(v);return (v>0?'+':v<0?'−':'±')+inr(v)};
+const r5=v=>Math.round(v/5)*5;
 const gst=()=>{const b=document.querySelector('[data-gst].on');return b?b.dataset.gst:'ex'};
 const L24=(usd,fx)=>{const w=usd/31.1034768*10*fx,a=g.tariff?g.tariff*fx:w;return (w+a*g.duty/100)/10};
 const ist=ms=>new Date(ms+19800000);
 const hhmm=ms=>ist(ms).toISOString().slice(11,16);
+const dstr=(d,yr)=>{const t=new Date(d+'T00:00:00Z');return t.toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:yr?'numeric':undefined}).replace(',','')};
+const addDay=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const dow=d=>new Date(d+'T00:00:00Z').getUTCDay();
+const prevBoardDay=d=>{d=addDay(d,-1);return dow(d)===0?addDay(d,-1):d};
+const nextBoardDay=d=>{d=addDay(d,1);return dow(d)===0?addDay(d,1):d};
+const $=s=>document.querySelectorAll(s);
 let lastL=null;
 function setBoth(e,ex,f){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=gst()==='with'?e.dataset.with:e.dataset.ex}
+// world price the board for `day` was set from: last 5-minute recording at or before 04:00 UTC,
+// else (older than the 48 h of recordings) the last daily close before that day
+function setPrice(day,r){const t=Date.parse(day+'T04:00:00Z')/1000,pts=r.points||[];
+ let best=null;for(const p of pts){if(p[0]<=t+300)best=p}
+ if(best&&pts.length&&pts[0][0]<=t)return best[1];
+ let c=null;for(const x of (r.closes||[])){if(x[0]<day)c=x[1]}return c}
+function boards(r,L,now){
+ const p=ist(now),today=p.toISOString().slice(0,10),mins=p.getUTCHours()*60+p.getUTCMinutes();
+ let day=today,note;
+ if(dow(today)===0){day=addDay(today,-1);note='Sunday: shops keep Saturday’s rate (set 9:30 AM, '+dstr(day)+').'}
+ else if(mins<570){day=prevBoardDay(today);note='Today’s rate is set around 9:30 AM. Showing the rate set '+dstr(day)+'.'}
+ else note='Rate set at 9:30 AM today from that morning’s gold price; it holds for the day, like the shop boards.';
+ const pd=setPrice(day,r),py=setPrice(prevBoardDay(day),r);if(!pd)return;
+ const Lb=L24(pd,r.usd_inr),Ly=py?L24(py,r.usd_inr):null;
+ for(const c in g.prem){const m=1+g.prem[c];
+  $('[data-bp="'+c+'"]').forEach(e=>{e.textContent=inr(r5(Lb*P[e.dataset.bk]*m))});
+  $('[data-bchg="'+c+'"]').forEach(e=>{if(!Ly){e.textContent='';return}
+   const ch=r5(Lb*.916*m)-r5(Ly*.916*m);e.textContent=(ch>0?'▲ ':ch<0?'▼ ':'')+sg(ch)+' vs '+dstr(prevBoardDay(day));
+   e.className='bchg '+(ch>0?'up':ch<0?'down':'')});
+  let n=note;if(mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
+  $('[data-bset="'+c+'"]').forEach(e=>{e.textContent=n});
+  $('[data-blo="'+c+'"]').forEach(e=>{e.textContent=inr(L*g.rlo*.916*m)});
+  $('[data-bhi="'+c+'"]').forEach(e=>{e.textContent=inr(L*g.rhi*.916*m)})}
+ const nd=nextBoardDay(dow(today)===0?addDay(today,-1):today);
+ $('.tmrl').forEach(e=>{e.textContent=e.textContent.replace(/\(.*\)/,'('+dstr(nd)+')')});
+ const pe=document.getElementById('pday');if(pe)pe.textContent=dstr(today,true)}
 function box(r,L){
  const t=Date.parse(r.last_trade||r.as_of),fresh=Date.now()-t<20*60000;
- const dot=document.getElementById('ldot'),lt=document.getElementById('lt');
- dot.classList.toggle('on',fresh);
- lt.textContent=fresh?'at '+hhmm(t)+' IST':'market closed \u00b7 last price '+ist(t).toUTCString().slice(0,3)+' '+hhmm(t)+' IST';
+ document.getElementById('ldot').classList.toggle('on',fresh);
+ document.getElementById('lt').textContent=fresh?'at '+hhmm(t)+' IST':'market closed · last price '+ist(t).toUTCString().slice(0,3)+' '+hhmm(t)+' IST';
  const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;
  const dir=lastL===null?0:Math.sign(Math.round(L)-Math.round(lastL));
  for(const k in P){const e=document.querySelector('[data-lk="'+k+'"]');if(!e)continue;
   setBoth(e,L*P[k],inr);
   if(dir){e.classList.remove('fu','fd');void e.offsetWidth;e.classList.add(dir>0?'fu':'fd')}
   const c=document.querySelector('[data-lc="'+k+'"]');
-  if(c&&ref){const ch=(L-ref)*P[k],pc=(L/ref-1)*100;
+  if(c&&ref){const ch=(L-ref)*P[k],pc=(L/ref-1)*100,a=Math.round(ch)>0?'▲ ':Math.round(ch)<0?'▼ ':'';
    c.className='lc '+(Math.round(ch)>0?'up':Math.round(ch)<0?'down':'');
-   const arrow=Math.round(ch)>0?'\u25b2 ':Math.round(ch)<0?'\u25bc ':'';
-   const f=v=>arrow+sg(v)+' ('+(pc>=0?'+':'\u2212')+Math.abs(pc).toFixed(2)+'%)';
-   setBoth(c,ch,f)}}
+   setBoth(c,ch,v=>a+sg(v)+' ('+(pc>=0?'+':'−')+Math.abs(pc).toFixed(2)+'%)')}}
  document.getElementById('lusd').textContent='$'+r.usd_oz.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  document.getElementById('lfx').textContent=r.usd_inr.toFixed(2);
  if(r.prev_close){const pc=(r.usd_oz/r.prev_close.usd_oz-1)*100,e=document.getElementById('lpct');
-  e.textContent=(pc>=0?'\u25b2 +':'\u25bc \u2212')+Math.abs(pc).toFixed(2)+'%';e.className=pc>0?'up':pc<0?'down':'';
-  const d=new Date(r.prev_close.date+'T00:00:00Z');
-  document.getElementById('lref').textContent='previous close ('+d.toUTCString().slice(0,11).replace(',','')+')'}
+  e.textContent=(pc>=0?'▲ +':'▼ −')+Math.abs(pc).toFixed(2)+'%';e.className=pc>0?'up':pc<0?'down':'';
+  document.getElementById('lref').textContent='previous close ('+dstr(r.prev_close.date)+')'}
  spark(r,ref);lastL=L}
-function spark(r,ref){const svg=document.getElementById('spark'),pts=(r.points||[]).slice();
+function spark(r,ref){const svg=document.getElementById('spark');let pts=(r.points||[]).slice();
+ if(pts.length){const end=pts[pts.length-1][0];pts=pts.filter(p=>p[0]>=end-86400)}
  if(pts.length<2){svg.style.display='none';return}svg.style.display='';
  if(Date.now()-Date.parse(r.last_trade||r.as_of)<20*60000)pts.push([Date.parse(r.as_of)/1000,r.usd_oz]);
  const v=pts.map(p=>L24(p[1],r.usd_inr)*0.916),t0=pts[0][0],t1=pts[pts.length-1][0];
  let lo=Math.min(...v),hi=Math.max(...v);const rf=ref?ref*0.916:null;
  if(rf){lo=Math.min(lo,rf);hi=Math.max(hi,rf)}if(hi-lo<1){hi+=1;lo-=1}
  const X=t=>(t-t0)/(t1-t0||1)*260,Y=y=>56-(y-lo)/(hi-lo)*52;
- const up=rf===null||v[v.length-1]>=rf,col=up?'var(--up)':'var(--down)';
+ const col=(rf===null||v[v.length-1]>=rf)?'var(--up)':'var(--down)';
  const line=pts.map((p,i)=>X(p[0]).toFixed(1)+','+Y(v[i]).toFixed(1)).join(' ');
  svg.innerHTML=(rf?'<line x1="0" x2="260" y1="'+Y(rf).toFixed(1)+'" y2="'+Y(rf).toFixed(1)+'" class="sref"/>':'')
   +'<polygon points="0,60 '+line+' 260,60" style="fill:'+col+';opacity:.10"/>'
   +'<polyline points="'+line+'" style="fill:none;stroke:'+col+';stroke-width:1.8;vector-effect:non-scaling-stroke"/>';
- document.getElementById('lrange').textContent='22K last 24 h: '+inr(Math.min(...v))+' \u2013 '+inr(Math.max(...v))}
-function page(r,L,t){if(ist(t).toISOString().slice(0,10)!==g.base_date||!(Math.abs(L/g.L0-1)<0.08))return;
+ document.getElementById('lrange').textContent='22K last 24 h: '+inr(Math.min(...v))+' – '+inr(Math.max(...v))}
+// market cards, forecast ranges, why-it-moved: from the live price; changes are since the
+// previous close when the page's own day has passed
+function market(r,L,now){const same=ist(now).toISOString().slice(0,10)===g.base_date;
+ const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;if(!same&&!ref)return;
  const on=gst();
- document.querySelectorAll('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');
-  const ex=L*+e.dataset.m-(+(e.dataset.b||0)),f=s?sg:inr;
+ $('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');if(s&&e.closest('#why'))return;
+  const m=+e.dataset.m,b=s?(same?+(e.dataset.b||0):ref*m):0;
+  const ex=L*m-b,f=s?sg:inr;
   if(e.hasAttribute('data-with')){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=on==='with'?e.dataset.with:e.dataset.ex}
   else e.textContent=f(ex);
   if(s){e.classList.toggle('up',Math.round(ex)>0);e.classList.toggle('down',Math.round(ex)<0)}});
- const tot=L-g.prev24,parts=[['world gold price',tot-g.rupee-g.dutychg],['rupee vs dollar',g.rupee],['import duty',g.dutychg]];
- const big=parts.reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x),ld=document.getElementById('lead');
+ const prev=same?g.prev24:ref,tot=L-prev,rup=same?g.rupee:0,dut=same?g.dutychg:0,wg=tot-rup-dut;
+ const cls=v=>Math.round(v)>0?'up':Math.round(v)<0?'down':'';
+ const why=document.getElementById('why');
+ if(why){why.innerHTML='<div>World gold price</div><div class="'+cls(wg)+'">'+sg(wg)+'</div>'
+  +'<div>Rupee vs dollar</div><div class="'+cls(rup)+'">'+(same?sg(rup):'—')+'</div>'
+  +'<div>Import duty</div><div class="'+cls(dut)+'">'+sg(dut)+'</div>'
+  +'<div class="total">24K change per gram (before GST)</div><div class="total '+cls(tot)+'">'+sg(tot)+'</div>'}
+ const big=[['world gold price',wg],['rupee vs dollar',rup],['import duty',dut]].reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x);
+ const ld=document.getElementById('lead');
  if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
- const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(t)+' IST'}
+ if(!same&&r.prev_close){const lbl='since previous close ('+dstr(r.prev_close.date)+')';
+  $('.vsl').forEach(e=>{e.textContent=lbl});const w=document.getElementById('whyl');if(w)w.textContent=lbl}
+ const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(Date.parse(r.as_of))+' IST'}
 async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
  if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
- const L=L24(r.usd_oz,r.usd_inr),t=Date.parse(r.as_of);
+ const L=L24(r.usd_oz,r.usd_inr),now=Date.now();
  if(!(Math.abs(L/g.L0-1)<0.25))return;
- try{box(r,L)}catch(e){}
- page(r,L,t)}
+ for(const f of [()=>box(r,L),()=>boards(r,L,now),()=>market(r,L,now)]){try{f()}catch(e){console.error(e)}}}
 tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 """
 
@@ -309,27 +356,37 @@ def board_record(d, city, label):
             f'<table class="rec"><tr><th>Day</th><th>Karat</th><th>Our 9 AM estimate</th><th>Board rate</th><th>Gap</th></tr>{rows}</table></details>')
 
 
+def r5(x):
+    """Associations quote board rates in steps of Rs 5."""
+    return round(x / 5) * 5
+
+
 def board_box(d, city, state, label, main):
-    """Today's estimated board rate for a place and tomorrow's likely range (22K headline)."""
+    """Today's board rate for a place: our 09:30 IST rate (when associations set it) + its margin.
+    Fixed for the day, like the shop boards. The page script recomputes it from the live feed."""
     cp = city_premium(d, city, state)
     if not cp:
         return "", None
     r, fc = d["rates"], d["forecast"]
     prem, basis = cp
-    est = {k: r[k]["ex_gst_1g"] * (1 + prem) for k, _, _ in KARATS}
+    r24 = (d.get("board_mornings") or {}).get(d["base_date"]) or r["24k"]["ex_gst_1g"]
+    est = {k: r5(r24 * PURITY[k] * (1 + prem)) for k, _, _ in KARATS}
     lo = fc["likely_low"]["22k"]["ex_gst_1g"] * (1 + prem)
     hi = fc["likely_high"]["22k"]["ex_gst_1g"] * (1 + prem)
     tmr = day(fc["target_date"], "%a %-d %b")
-    others = " · ".join(f"{name} about <b>{one(est[k])}</b>" for k, name, _ in KARATS if k != "22k")
-    title = f"22K jewellery gold in {CITY} today" if main else f"22K board rate today: {esc(label)}"
-    ask = (f' Seen a {esc(city)} board rate today? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.'
+    c = esc(city)
+    others = " · ".join(f'{name} <b><span data-bp="{c}" data-bk="{k}">{inr(est[k])}</span></b>'
+                        for k, name, _ in KARATS if k != "22k")
+    title = f"22K board rate in {CITY} today" if main else f"22K board rate today: {esc(label)}"
+    ask = (f' Seen a {esc(city)} board rate? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.'
            if main else "")
-    html_ = f"""<div class="{'hero' if main else 'hero alt'}"><div class="hk">{title}</div>
-<div class="hv">about {one(est['22k'])}<span> per gram</span></div>
-<div class="hs">Estimated board rate, before GST and making charges. {others}.</div>
-<div class="hs tm">Tomorrow ({tmr}), 22K most likely: <b>{one(lo)} – {one(hi)}</b></div>
-<div class="hn">Board rate = market rate + {prem * 100:.1f}% margin ({esc(basis)}).{ask}</div>{board_record(d, city, label)}</div>"""
-    return html_, (label, lo, hi)
+    html_ = f"""<div class="{'hero' if main else 'hero alt'}"><div class="hk">{title} <span class="est">estimated</span></div>
+<div class="hv"><span data-bp="{c}" data-bk="22k">{inr(est['22k'])}</span><span class="u"> per gram</span> <span class="bchg" data-bchg="{c}"></span></div>
+<div class="hs">Before GST and making charges. {others}.</div>
+<div class="hs bset" data-bset="{c}">Rate set at 9:30 AM from that morning's gold price; it holds for the day, like the shop boards.</div>
+<div class="hs tm"><span class="tmrl">Tomorrow ({tmr})</span>, 22K most likely: <b><span data-blo="{c}">{inr(lo)}</span> – <span data-bhi="{c}">{inr(hi)}</span></b></div>
+<div class="hn">How: our market rate at 9:30 AM + {prem * 100:.2f}% margin ({esc(basis)}).{ask}</div>{board_record(d, city, label)}</div>"""
+    return html_, (label, lo, hi, city)
 
 
 def live_box(d):
@@ -341,12 +398,12 @@ def live_box(d):
         f'<span class="lc" data-lc="{k}"></span></div>' for k in ("22k", "24k", "18k"))
     usd = f"${lp['usd_oz']:,.2f}" if lp.get("usd_oz") else ""
     return f"""<aside class="live" id="live" aria-live="polite">
-<div class="lh"><span class="ldot" id="ldot"></span><b>Live gold price</b></div><div class="lt" id="lt">at {updated_ist(d['generated_at_utc'])}</div>
+<div class="lh"><span class="ldot" id="ldot"></span><b>Live market price</b></div><div class="lt" id="lt">at {updated_ist(d['generated_at_utc'])}</div>
 {rows}
 <svg class="spark" id="spark" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
 <div class="lm" id="lrange"></div>
 <div class="lm">World gold <b id="lusd">{usd}</b> <span id="lpct"></span> · USD/INR <span id="lfx">{d['inputs']['usd_inr']:.2f}</span></div>
-<div class="lm">Market rate per gram, <span class="gstlabel">before GST</span>; change since the <span id="lref">previous close</span>. Updates every 30 s.</div>
+<div class="lm">Per gram, <span class="gstlabel">before GST</span> and before the shop margin (the board rates below add it); change since the <span id="lref">previous close</span>. Updates every 30 s.</div>
 </aside>"""
 
 
@@ -362,7 +419,7 @@ def home(d):
         cards.append(f"""<div class="rate"><div class="k">{name}</div><div class="p">{purity}</div>
 <div class="v">{both(inr(now['with_gst_1g']), inr(now['ex_gst_1g']), live=lv(now['ex_gst_1g']))}<span class="sub"> /g</span></div>
 <div class="sub">{both(inr(now['with_gst_10g']), inr(now['ex_gst_10g']), live=lv(now['ex_gst_10g']))} per 10 g ·
-{both(signed_inr(chg_w), signed_inr(chg_x), cls, live=lv(chg_x, before['ex_gst_1g'], True))} vs {vs_label}</div></div>""")
+{both(signed_inr(chg_w), signed_inr(chg_x), cls, live=lv(chg_x, before['ex_gst_1g'], True))} <span class="vsl">vs {vs_label}</span></div></div>""")
 
     since = "" if mv["rupee_effect_is_one_day"] else f" (since {day(mv['rupee_effect_since'], '%-d %b')})"
     rows = [("World gold price", mv["from_world_gold"]), (f"Rupee vs dollar{since}", mv["from_rupee"]),
@@ -407,23 +464,24 @@ def home(d):
             board_ranges.append(rng)
     hero = "".join(boxes)
     board_fc = ("<p class=\"note\"><b>Board rates tomorrow</b> (22K, before GST, main range): "
-                + " · ".join(f"{esc(lb)} {one(lo)} – {one(hi)}" for lb, lo, hi in board_ranges) + "</p>") if board_ranges else ""
+                + " · ".join(f'{esc(lb)} <span data-blo="{esc(c)}">{inr(lo)}</span> – <span data-bhi="{esc(c)}">{inr(hi)}</span>'
+                             for lb, lo, hi, c in board_ranges) + "</p>") if board_ranges else ""
     body = f"""
 <div class="top"><div><h1>Gold rate in {CITY} today</h1>
-<p class="asof">For {day(d['base_date'])}, <span id="upd">updated {updated_ist(d['generated_at_utc'])}</span>. The page follows the live world gold price while it is open.</p></div>
+<p class="asof">For <span id="pday">{day(d['base_date'])}</span>, <span id="upd">updated {updated_ist(d['generated_at_utc'])}</span>. The page follows the live world gold price while it is open.</p></div>
 {live_box(d)}</div>
 {hero}
 <h2>Market rate (same across India)</h2>
 <p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.
-Shop boards (GRT, Khazana and others) show this plus their association's margin, usually 1–2%: those are the board-rate figures above.</p>
+Shop boards (GRT, Khazana and others) show this plus their association's margin, about 1.8% lately: those are the board-rate figures above.</p>
 <div class="toggle"><button data-gst="ex" class="on">Before GST (as on jewellers' boards)</button><button data-gst="with">With 3% GST</button></div>
 <div class="rates">{''.join(cards)}</div>
 
-<h2>Why it moved since {day(mv['compared_to'], '%a %-d %b')}</h2>
-<div class="card"><p style="margin-top:0" id="lead">{esc(lead)}</p><div class="why">{why}</div>
+<h2>Why it moved <span id="whyl">since {day(mv['compared_to'], '%a %-d %b')}</span></h2>
+<div class="card"><p style="margin-top:0" id="lead">{esc(lead)}</p><div class="why" id="why">{why}</div>
 <p class="note">Inputs: rupee {inputs['usd_inr']:.2f} per dollar ({esc(fx_label(inputs['fx_source']))}); import duty {inputs['duty_pct']:g}% on the {esc(inputs['duty_basis'])}{f" of ${inputs['tariff_usd_10g']:,.0f} per 10 g" if inputs['tariff_usd_10g'] else ""}.</p></div>
 
-<h2>Next trading day ({day(fc['target_date'], '%a %-d %b')}): likely range</h2>
+<h2><span class="tmrl">Next trading day ({day(fc['target_date'], '%a %-d %b')})</span>: likely range</h2>
 <div class="fc">{fcs}</div>
 {board_fc}
 <p class="note">The main range is where the next day's rate is most likely to land: about 1 day in 2 (it held {bt['inr_band50_coverage'] * 100:.0f}% of {bt['inr_band80_days']} past days).
@@ -442,7 +500,9 @@ We do not predict up or down: in the same test no model beat simply guessing, so
     lp = d.get("live_params") or {}
     gk = {"L0": _L0[0], "base_date": d["base_date"], "duty": lp.get("duty_pct", inputs["duty_pct"]),
           "tariff": lp.get("tariff_usd_10g", inputs["tariff_usd_10g"]), "prev24": prev["24k"]["ex_gst_1g"],
-          "rupee": mv["from_rupee"] / 10, "dutychg": mv["from_duty"] / 10}
+          "rupee": mv["from_rupee"] / 10, "dutychg": mv["from_duty"] / 10,
+          "prem": {c: v["premium"] for c, v in (d.get("board_premiums") or {}).items()},
+          "rlo": fc["likely_low"]["24k"]["ex_gst_1g"] / _L0[0], "rhi": fc["likely_high"]["24k"]["ex_gst_1g"] / _L0[0]}
     body += f"<script>window.GK={json.dumps(gk)};</script>"
     _L0[0] = None
     return page("Gold rate in Tirupati today: 22K, 24K, 18K per gram | GoldKyon", body, "/")

@@ -3,6 +3,33 @@
 All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
+## 2026-12-15
+
+### Fixed: board rates now match the shops
+- **Wrong pairing, wrong margin.** Board rates are set at about 09:30 IST from that morning's world
+  price and then held for the day. We had been comparing reports with the previous close or an
+  evening snapshot, which gave a margin of 0.77%. Against the 09:30 IST price the Chennai margin is
+  steady at about 1.8%. Board rates checked 8-15 Dec: leave-one-out error ₹5-50 on every day
+  except 11 Dec, when the board was revised in the afternoon after a 2% rally.
+  `board.market_when_set` now pairs only with our 09:30 IST rate (`data/morning_rates.csv`,
+  recorded from xaus.com's 5-minute prices by every run, even one that starts hours late).
+  The previous-close and nearest-snapshot pairings are gone; reports noted as "revised" are skipped.
+  A place with no paired report uses another place's margin plus its usual gap to it (Tirupati
+  +0.3% vs Chennai).
+- **Board boxes fixed for the day, like the shop boards**: 09:30 IST rate + margin, rounded to ₹5,
+  with the change vs the previous board day. Before 09:30 IST they show the previous day's rate and
+  what today's would be at the current price; on Sunday, Saturday's.
+- **The page no longer depends on GitHub's schedule.** No scheduled run fired on Monday until
+  00:36 IST Tuesday, so the page said "Mon 14 Dec" and stopped following the live price. Today's
+  date, board rates, market rates, changes since the previous close, tomorrow's ranges and the
+  why-it-moved figures are all computed in the page from `api/live.js` (which now also returns 48 h
+  of 5-minute prices and recent daily closes).
+- Live box relabelled "Live market price", before the shop margin, so it isn't read as a board rate.
+
+### Added
+- GRT 22K ₹11,725 on 15 Dec (grtjewels.com, 10:20 IST). The 11 Dec ₹11,780 report is marked as an
+  afternoon revision.
+
 ## 2026-12-12
 
 ### Added

@@ -34,3 +34,10 @@ def spot() -> dict:
         "fx_source": inr.get("fx_source"),
         "fx_stale": inr.get("fx_stale"),
     }
+
+
+def intraday(hours: int = 48) -> list[tuple[int, float]]:
+    """[(unix seconds, usd_oz)] as xaus.com records spot every 5 minutes while the market trades
+    (kept 14 days upstream; the API serves up to 48 h)."""
+    d = fetch_json(f"{BASE}/intraday?hours={hours}")
+    return sorted((int(p["t"]), float(p["p"])) for p in d.get("points", []) if p.get("p"))

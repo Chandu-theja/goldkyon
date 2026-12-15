@@ -23,7 +23,8 @@ from pathlib import Path
 
 from . import board
 from . import model as M
-from .pricing import GST_PCT, PURITY, decompose, india_rate, load_duties, load_tariffs
+from .collectors import xaus
+from .pricing import GST_PCT, PURITY, decompose, india_rate, landed_24k, load_duties, load_tariffs
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "goldkyon.sqlite"
@@ -254,6 +255,14 @@ def main():
     if scheduled or os.environ.get("GITHUB_ACTIONS") == "true":
         append_published(latest, entry["run_at_utc"])
     rate24 = {r["date"]: r["24k_ex_gst_10g"] / 10 for r in rates}
+    # Our rate at 09:30 IST each board day (when associations set the board), from xaus.com's
+    # 5-minute recordings: works even when GitHub starts this run hours late (recordings go back 48 h).
+    if scheduled or os.environ.get("GITHUB_ACTIONS") == "true":
+        try:
+            landed = lambda usd, fx: landed_24k(usd, fx, latest["duty_pct"], latest["tariff_usd_10g"])[2] / 10
+            board.record_mornings(xaus.intraday(48), latest["usd_inr"], landed)
+        except Exception as e:  # never break the build over this
+            print(f"morning rates not recorded: {e}")
     # The board-rate estimate is logged only by the 09:00 IST run, before associations announce.
     # Board-rate estimates are logged by the first hourly run of the day, and only before
     # 10:30 IST (05:00 UTC), i.e. before associations announce: a late run never logs.
@@ -279,7 +288,8 @@ def main():
         "backtest": stats,
         "scorecard": scorecard(),
         "board_scorecards": board.scorecards(),
-        "board_premiums": board.premiums(board.load_reports(), rate24),
+        "board_premiums": board.premiums(board.load_reports()),
+        "board_mornings": dict(sorted(board.load_mornings().items())[-7:]),
         # what the page needs to recompute today's rates and tomorrow's ranges from the live price
         "live_params": {"duty_pct": latest["duty_pct"], "tariff_usd_10g": latest["tariff_usd_10g"],
                         "usd_inr": latest["usd_inr"], "usd_oz": latest["usd_oz"],

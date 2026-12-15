@@ -32,6 +32,7 @@ A free public website, centred on **Tirupati**, that tells anyone:
 | 12-10 | Site designed for Tirupati | Headline is the estimated Tirupati 22K board rate; 22K listed first. |
 | 12-10 | Log the 9 AM estimate vs the board rate | Public track record of the Tirupati estimate (§6). |
 | 12-10 | Track GRT & Khazana (Chennai) as well | Second board-rate box with today's estimate, tomorrow's range and its own 9 AM track record. |
+| 12-15 | Board rate = 09:30 IST market rate × (1 + margin), fixed for the day; page computes today itself | Against the 09:30 price the Chennai margin is steady (~1.8%); against the previous close it scattered 0.8–2.6%. GitHub fired no Monday run until after midnight, so nothing for today may depend on it. |
 | 12-12 | Live price box, top right | Owner wanted live up/down movement visible, not just the hourly page. |
 | 12-11 | Page follows the live price | GitHub fired 2 of 14 scheduled runs on 12-11 and the page sat 6 h on an old dip (₹283 below GRT). A cached Vercel function now feeds the live world price to the page. |
 | 12-11 | Pair each board-rate report with the market rate when the board was set | Shops set the board in the morning from the previous close. Pairing with the same day's close turned a 0.3% margin into 4% on a day gold fell 4%. |
@@ -113,18 +114,27 @@ landed price; the association adds its local margin; shops such as Khazana and G
 GoldKyon computes the landed (market) rate at 09:00 IST and adds the margin learned from reported
 Tirupati board rates, so the estimate exists before the shops update.
 
-**Pairing a report with our rate** (`board.market_when_set`). The margin is board rate ÷ our rate at
-the moment the board was set:
-1. If the report has a time (`seen_at_utc` in `config/board_rate_reports.csv`), use our snapshot
-   closest to it, if one is within 90 minutes.
-2. Otherwise use our first snapshot that morning (before 10:30 IST).
-3. Otherwise use the previous trading day's close, which is what the morning board is based on.
+**Pairing a report with our rate** (`board.market_when_set`, since 12-15). The margin is the board
+rate ÷ our rate at **09:30 IST that day**, the moment associations set the board. Every run records
+that rate in `data/morning_rates.csv` from xaus.com's 5-minute recordings, which go back 48 h, so a
+late run still gets it. Reports without a 09:30 rate, or noted as "revised" (an afternoon revision),
+are kept for scoring but not used for the margin.
 
-The same day's close is never used: on 12-10 gold fell 4% after the boards were set, and pairing with
-that close made a 0.3–0.6% margin look like 4%. GRT reports to date: 12-10 ₹12,010 and ₹12,025
-(+0.6%, +0.8% vs the 12-09 close); 12-11 ₹11,780 at 17:35 IST (vs the snapshot at that time). Limits: the margin moves with
-import tightness, wedding/festival demand and dealer discounts; associations round their figures
-(₹10–30); a big intraday move can bring a second, afternoon rate (our 17:30 run catches up).
+Evidence (GRT/Chennai board, 8–15 Dec; morning price from 60-minute candles before 12-14): margin
+1.6–2.1% on spot-equivalent prices. Leave-one-out estimate within ₹5–50 every day except 11 Dec,
+when GRT revised to ₹11,780 in the afternoon after a 2% rally (₹155 above the morning-based
+estimate). On 12-15 the page gives 22K ₹11,725, 24K ₹12,800, 18K ₹9,600, which is GRT's board
+exactly (that day's report is part of the margin, so this is a fit, not a test).
+
+A place with no paired report (Tirupati so far) uses the nearest place's margin plus its usual gap
+on days both were reported (Tirupati ₹12,050 vs Chennai ₹12,025 on 12-10, so +0.3%).
+
+**On the page** (`site.py` JS), everything for today comes from `/api/live`, not from the build:
+- **Board boxes:** 09:30 IST rate × purity × (1 + margin), rounded to ₹5, and held for the day.
+  Before 09:30 they show the previous board day's rate and what today's would be at the current
+  price. On Sunday they show Saturday's.
+- **Market cards, tomorrow's ranges and why-it-moved:** from the live price. When the build is from
+  an earlier day, changes are measured from the previous close.
 
 ## 6. Track records (all public, append-only)
 

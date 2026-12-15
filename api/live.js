@@ -1,7 +1,7 @@
 // Live world gold price for the page: the CDN caches this for 60 s, so every visitor shares one
 // set of upstream calls a minute per region (xaus.com fair use: cache at least 60 s).
-// Returns the spot price, the rupee rate, the previous day's close and the last 24 h of
-// 5-minute prices (xaus.com's own recordings) for the live box's chart.
+// Returns the spot price, the rupee rate, recent daily closes and the last 48 h of 5-minute prices
+// (xaus.com's own recordings): the page takes the 09:30 IST price from them for the board rates.
 const BASE = "https://xaus.com/api/v1";
 const UA = { headers: { "User-Agent": "GoldKyon-live/0.2" } };
 
@@ -14,8 +14,8 @@ module.exports = async (req, res) => {
   try {
     const [spot, hist, intra] = await Promise.all([
       get("spot?currency=INR&unit=gram&compact=1"),
-      get("history?days=7").catch(() => null),
-      get("intraday?hours=24").catch(() => null),
+      get("history?days=10").catch(() => null),
+      get("intraday?hours=48").catch(() => null),
     ]);
     const usd_oz = Number(spot.spot_usd_oz);
     const usd_inr = Number(spot.xau.price) / Number(spot.per_gram_usd);
@@ -34,8 +34,10 @@ module.exports = async (req, res) => {
       if (before.length) prev_close = { date: before[before.length - 1].d, usd_oz: Number(before[before.length - 1].c) };
     }
     res.setHeader("Cache-Control", "public, max-age=20, s-maxage=60, stale-while-revalidate=60");
+    const closes = hist && Array.isArray(hist.points)
+      ? hist.points.filter((p) => p.c).map((p) => [p.d, Number(p.c)]) : [];
     res.status(200).json({ usd_oz, usd_inr: Math.round(usd_inr * 10000) / 10000, as_of, last_trade,
-      prev_close, points, source: "xaus.com" });
+      prev_close, closes, points, source: "xaus.com" });
   } catch (e) {
     res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30");
     res.status(502).json({ error: "live price unavailable" });
