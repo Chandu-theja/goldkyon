@@ -1,0 +1,8 @@
+{
+  "name": "goldkyon-functions",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/schedules": "latest"
+  }
+}

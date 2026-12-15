@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "site",
   "cleanUrls": true,
@@ -23,5 +22,24 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/timer.mjs": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "pipeline-hourly": {
+      "schedule": "50 4-15 * * 1-6",
+      "function": "api/timer"
+    },
+    "pipeline-evening": {
+      "schedule": "5 12 * * 1-5",
+      "function": "api/timer"
+    }
+  }
 }

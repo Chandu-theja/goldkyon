@@ -21,6 +21,14 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
   - today's 09:30 price is missing;
   - the margin leaves 0.5–3.5%;
   - GRT and Khazana disagree by more than ₹15.
+- Missed days are flagged: if no run read the shops on the previous board day, the next run opens
+  an issue. Saturday runs added (shops post a Saturday rate). Self-check errors become issues
+  instead of breaking the build. The page notes that shops post the day's rate by about 10 AM.
+- **Reliable trigger** (`api/timer.mjs`): a private Vercel schedule (hourly 10:20-21:20 IST Mon-Sat,
+  plus evening 17:35 IST) starts the GitHub workflow, because GitHub's own scheduler skips or
+  delays runs. It needs a `GH_DISPATCH_TOKEN` in Vercel; until that is added it does nothing and
+  GitHub's crons remain the only trigger. Runs it starts count as scheduled (`TIMER_RUN`).
+- `api/live.js` moved to ES module syntax (the repo now has a package.json for `@vercel/schedules`).
 - Fixed: `data/morning_rates.csv` was not in the workflow's commit list, so morning prices
   recorded by GitHub runs would have been lost.
 

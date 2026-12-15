@@ -1,11 +1,11 @@
 """Today's board rate as GRT and Khazana publish it on their own home pages (both allow crawling
-in robots.txt). Read at most once per scheduled run, only to check and calibrate our estimate.
+in robots.txt). Read once per pipeline run (about hourly on weekdays and Saturdays), only to check and calibrate our estimate.
 """
 import re
 
 from ..net import fetch
 
-UA = "GoldKyon-check/1.0 (+https://goldkyon.vercel.app; checks our board-rate estimate twice a day)"
+UA = "GoldKyon-check/1.0 (+https://goldkyon.vercel.app; reads the published gold rate a few times a day to check our estimate)"
 
 
 def grt() -> dict:

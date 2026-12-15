@@ -68,7 +68,7 @@ function boards(r,L,now){
  let day=today,note;
  if(dow(today)===0){day=addDay(today,-1);note='Sunday: shops keep Saturday’s rate (set 9:30 AM, '+dstr(day)+').'}
  else if(mins<570){day=prevBoardDay(today);note='Today’s rate is set around 9:30 AM. Showing the rate set '+dstr(day)+'.'}
- else note='Rate set at 9:30 AM today from that morning’s gold price; it holds for the day, like the shop boards.';
+ else note='Rate set at 9:30 AM today from that morning’s gold price; it holds for the day, like the shop boards.'+(mins<615?' Shops usually post it by about 10 AM, so until then their boards may still show yesterday’s.':'');
  const pd=setPrice(day,r),py=setPrice(prevBoardDay(day),r);if(!pd)return;
  const Lb=L24(pd,r.usd_inr),Ly=py?L24(py,r.usd_inr):null;
  for(const c in g.prem){const m=1+g.prem[c];

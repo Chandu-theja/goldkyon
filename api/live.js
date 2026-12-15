@@ -10,7 +10,7 @@ const get = (path) => fetch(`${BASE}/${path}`, UA).then((r) => {
   return r.json();
 });
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
   try {
     const [spot, hist, intra] = await Promise.all([
       get("spot?currency=INR&unit=gram&compact=1"),

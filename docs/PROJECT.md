@@ -146,6 +146,14 @@ on days both were reported (Tirupati ₹12,050 vs Chennai ₹12,025 on 12-10, so
 5. **Alert:** a GitHub issue (emailed to the repo owner) on a miss over ₹40, an unreadable shop page,
    a missing 09:30 price, a margin outside 0.5–3.5%, or GRT and Khazana disagreeing by more than ₹15.
 
+### Reliable trigger
+GitHub's scheduler is unreliable (12-11: 2 of 14 runs; 12-14: nothing until after midnight IST).
+`api/timer.mjs` is a private Vercel schedule (`vercel.json` `schedules`: `pipeline-hourly` at
+:50 UTC 04-15 Mon–Sat, `pipeline-evening` 12:05 UTC Mon–Fri; Hobby adds up to 15 min jitter).
+It calls GitHub's `workflow_dispatch` with input `slot`.
+- **Needs** a Vercel environment variable `GH_DISPATCH_TOKEN`: a fine-grained GitHub token for
+  this repo only, with Actions read and write. **Owner to create.** Without it the timer does nothing.
+
 ## 6. Track records (all public, append-only)
 
 | File | What | Who writes it |

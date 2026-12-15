@@ -244,7 +244,7 @@ def main():
              "likely_low_24k_ex_gst_10g": round(llo, 2), "likely_high_24k_ex_gst_10g": round(lhi, 2)}
     # Only scheduled GitHub runs write the public track record (manual and local runs never do,
     # so an early manual run can't claim the day's entry).
-    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    scheduled = os.environ.get("GITHUB_EVENT_NAME") == "schedule" or os.environ.get("TIMER_RUN") == "1"
     # The scored forecast comes only from the evening run (17:30 IST), the timing the range was
     # tested at; the 09:00 IST morning run refreshes rates and the range but never logs.
     evening = os.environ.get("RUN_SLOT", "evening") == "evening"
@@ -266,9 +266,12 @@ def main():
         # Self-check: read the board rate GRT and Khazana publish, record it, score our 09:30
         # estimate against it and raise anything off as a GitHub issue (data/problems.txt).
         now = dt.datetime.now(dt.timezone.utc)
-        readings = shopboards.read_all()
-        board.observe(readings, now, latest["24k_ex_gst_10g"] / 10)
-        problems = board.checks(now, readings)
+        try:
+            readings = shopboards.read_all()
+            board.observe(readings, now, latest["24k_ex_gst_10g"] / 10)
+            problems = board.checks(now, readings)
+        except Exception as e:  # the check must never take the site down; report it instead
+            problems = [f"self-check crashed: {type(e).__name__}: {e}"]
         if problems:
             with open(ROOT / "data" / "problems.txt", "a") as f:
                 f.write("".join(f"Board-rate check: {p}\n" for p in problems))

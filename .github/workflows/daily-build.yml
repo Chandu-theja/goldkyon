@@ -1,6 +1,6 @@
 name: daily-build
 
-# Weekdays only (gold markets and IBJA). GitHub drops scheduled runs when busy, worst on the hour
+# Monday to Saturday (shops post a Saturday rate; the evening forecast run is weekdays only). GitHub drops scheduled runs when busy, worst on the hour
 # and half hour, so these use off minutes and the morning has four chances (11 Dec 2026: only 2
 # of 14 runs at :30 fired).
 #   :17 every hour 03:17-15:17 UTC = 08:47-20:47 IST, plus :47 at 03:47 and 04:47 UTC
@@ -9,10 +9,15 @@ name: daily-build
 # Between runs the page itself follows the live world price (api/live.js).
 on:
   schedule:
-    - cron: "17 3-15 * * 1-5"
-    - cron: "47 3,4 * * 1-5"
+    - cron: "17 3-15 * * 1-6"
+    - cron: "47 3,4 * * 1-6"
     - cron: "7 12 * * 1-5"
   workflow_dispatch:
+    inputs:
+      slot:
+        description: "Set by the external timer (intraday or evening); leave empty for a manual run"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -53,7 +58,9 @@ jobs:
 
       - name: Forecast
         env:
-          RUN_SLOT: ${{ github.event.schedule == '7 12 * * 1-5' && 'evening' || 'intraday' }}
+          RUN_SLOT: ${{ (github.event.schedule == '7 12 * * 1-5' || github.event.inputs.slot == 'evening') && 'evening' || 'intraday' }}
+          # runs started by the external timer count as scheduled (they may write the public logs)
+          TIMER_RUN: ${{ github.event.inputs.slot != '' && github.event.inputs.slot != null && '1' || '' }}
         run: python -m goldkyon.forecast
 
       - name: Website

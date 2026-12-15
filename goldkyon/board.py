@@ -330,6 +330,10 @@ def checks(now, readings, mornings=None, reports=None):
             if e["date"] == board_day(now) and abs(e["diff"]) > ALERT_INR:
                 out.append(f"{label} {e['date']}: our 09:30 estimate {e['estimate']} vs announced {e['board']} "
                            f"(off by Rs {abs(e['diff'])}).")
+    # a missed day (GitHub skipped every run) must not pass silently
+    prev = board_day(now - dt.timedelta(days=1))
+    if prev and t.hour * 60 + t.minute >= 615 and not any(o["date"] == prev for o in read_observed()):
+        out.append(f"No shop board reading for {prev}: no run read GRT/Khazana that day, so it can't be scored.")
     rs = {o["source"]: float(o["board_rate_1g_ex_gst"]) for o in read_observed()
           if o["date"] == board_day(now) and o["karat"] == "22k" and o["kind"] == "morning"}
     if len(rs) == 2 and abs(rs["grtjewels.com"] - rs["khazanajewellery.com"]) > 15:
