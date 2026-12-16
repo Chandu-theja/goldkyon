@@ -1,7 +1,45 @@
 {
- "generated_at_utc": "2026-12-15T10:02:00+00:00",
- "base_date": "2026-12-15",
+ "generated_at_utc": "2026-12-16T02:18:39+00:00",
+ "base_date": "2026-12-16",
  "rates": {
+  "24k": {
+   "ex_gst_1g": 12600.26,
+   "with_gst_1g": 12978.27,
+   "ex_gst_10g": 126002.65,
+   "with_gst_10g": 129782.73
+  },
+  "22k": {
+   "ex_gst_1g": 11541.84,
+   "with_gst_1g": 11888.1,
+   "ex_gst_10g": 115418.43,
+   "with_gst_10g": 118880.98
+  },
+  "18k": {
+   "ex_gst_1g": 9450.2,
+   "with_gst_1g": 9733.7,
+   "ex_gst_10g": 94501.99,
+   "with_gst_10g": 97337.05
+  }
+ },
+ "inputs": {
+  "usd_inr": 92.0782,
+  "fx_source": "xaus live (xaus.com)",
+  "duty_pct": 15.0,
+  "duty_basis": "CBIC tariff value",
+  "tariff_usd_10g": 1185.0
+ },
+ "move": {
+  "date": "2026-12-16",
+  "change_24k_10g": 6.21,
+  "from_world_gold": 51.32,
+  "from_rupee": -266.1,
+  "from_duty": 220.99,
+  "basis": "published",
+  "compared_to": "2026-12-15",
+  "rupee_effect_since": "2026-12-15",
+  "rupee_effect_is_one_day": true
+ },
+ "previous_rates": {
   "24k": {
    "ex_gst_1g": 12599.64,
    "with_gst_1g": 12977.63,
@@ -21,135 +59,97 @@
    "with_gst_10g": 97332.23
   }
  },
- "inputs": {
-  "usd_inr": 92.273,
-  "fx_source": "xaus live (xaus.com)",
-  "duty_pct": 15.0,
-  "duty_basis": "CBIC tariff value",
-  "tariff_usd_10g": 1169.0
- },
- "move": {
-  "date": "2026-12-15",
-  "change_24k_10g": 12.86,
-  "from_world_gold": -100.48,
-  "from_rupee": 113.33,
-  "from_duty": 0.0,
-  "basis": "published",
-  "compared_to": "2026-12-14",
-  "rupee_effect_since": "2026-12-14",
-  "rupee_effect_is_one_day": true
- },
- "previous_rates": {
-  "24k": {
-   "ex_gst_1g": 12598.35,
-   "with_gst_1g": 12976.3,
-   "ex_gst_10g": 125983.54,
-   "with_gst_10g": 129763.05
-  },
-  "22k": {
-   "ex_gst_1g": 11540.09,
-   "with_gst_1g": 11886.3,
-   "ex_gst_10g": 115400.92,
-   "with_gst_10g": 118862.95
-  },
-  "18k": {
-   "ex_gst_1g": 9448.77,
-   "with_gst_1g": 9732.23,
-   "ex_gst_10g": 94487.65,
-   "with_gst_10g": 97322.28
-  }
- },
  "forecast": {
-  "target_date": "2026-12-16",
+  "target_date": "2026-12-17",
   "low": {
    "24k": {
-    "ex_gst_1g": 12332.57,
-    "with_gst_1g": 12702.55,
-    "ex_gst_10g": 123325.72,
-    "with_gst_10g": 127025.49
+    "ex_gst_1g": 12340.85,
+    "with_gst_1g": 12711.08,
+    "ex_gst_10g": 123408.53,
+    "with_gst_10g": 127110.78
    },
    "22k": {
-    "ex_gst_1g": 11296.64,
-    "with_gst_1g": 11635.54,
-    "ex_gst_10g": 112966.36,
-    "with_gst_10g": 116355.35
+    "ex_gst_1g": 11304.22,
+    "with_gst_1g": 11643.35,
+    "ex_gst_10g": 113042.21,
+    "with_gst_10g": 116433.48
    },
    "18k": {
-    "ex_gst_1g": 9249.43,
-    "with_gst_1g": 9526.91,
-    "ex_gst_10g": 92494.29,
-    "with_gst_10g": 95269.12
+    "ex_gst_1g": 9255.64,
+    "with_gst_1g": 9533.31,
+    "ex_gst_10g": 92556.4,
+    "with_gst_10g": 95333.09
    }
   },
   "high": {
    "24k": {
-    "ex_gst_1g": 12889.11,
-    "with_gst_1g": 13275.78,
-    "ex_gst_10g": 128891.1,
-    "with_gst_10g": 132757.83
+    "ex_gst_1g": 12881.13,
+    "with_gst_1g": 13267.56,
+    "ex_gst_10g": 128811.3,
+    "with_gst_10g": 132675.64
    },
    "22k": {
-    "ex_gst_1g": 11806.42,
-    "with_gst_1g": 12160.62,
-    "ex_gst_10g": 118064.25,
-    "with_gst_10g": 121606.18
+    "ex_gst_1g": 11799.12,
+    "with_gst_1g": 12153.09,
+    "ex_gst_10g": 117991.16,
+    "with_gst_10g": 121530.89
    },
    "18k": {
-    "ex_gst_1g": 9666.83,
-    "with_gst_1g": 9956.84,
-    "ex_gst_10g": 96668.33,
-    "with_gst_10g": 99568.37
+    "ex_gst_1g": 9660.85,
+    "with_gst_1g": 9950.67,
+    "ex_gst_10g": 96608.48,
+    "with_gst_10g": 99506.73
    }
   },
   "likely_low": {
    "24k": {
-    "ex_gst_1g": 12490.56,
-    "with_gst_1g": 12865.28,
-    "ex_gst_10g": 124905.62,
-    "with_gst_10g": 128652.79
+    "ex_gst_1g": 12494.3,
+    "with_gst_1g": 12869.13,
+    "ex_gst_10g": 124943.0,
+    "with_gst_10g": 128691.29
    },
    "22k": {
-    "ex_gst_1g": 11441.35,
-    "with_gst_1g": 11784.6,
-    "ex_gst_10g": 114413.55,
-    "with_gst_10g": 117845.96
+    "ex_gst_1g": 11444.78,
+    "with_gst_1g": 11788.12,
+    "ex_gst_10g": 114447.79,
+    "with_gst_10g": 117881.22
    },
    "18k": {
-    "ex_gst_1g": 9367.92,
-    "with_gst_1g": 9648.96,
-    "ex_gst_10g": 93679.22,
-    "with_gst_10g": 96489.59
+    "ex_gst_1g": 9370.73,
+    "with_gst_1g": 9651.85,
+    "ex_gst_10g": 93707.25,
+    "with_gst_10g": 96518.47
    }
   },
   "likely_high": {
    "24k": {
-    "ex_gst_1g": 12745.9,
-    "with_gst_1g": 13128.28,
-    "ex_gst_10g": 127459.04,
-    "with_gst_10g": 131282.81
+    "ex_gst_1g": 12742.2,
+    "with_gst_1g": 13124.46,
+    "ex_gst_10g": 127421.96,
+    "with_gst_10g": 131244.62
    },
    "22k": {
-    "ex_gst_1g": 11675.25,
-    "with_gst_1g": 12025.51,
-    "ex_gst_10g": 116752.48,
-    "with_gst_10g": 120255.06
+    "ex_gst_1g": 11671.85,
+    "with_gst_1g": 12022.01,
+    "ex_gst_10g": 116718.51,
+    "with_gst_10g": 120220.07
    },
    "18k": {
-    "ex_gst_1g": 9559.43,
-    "with_gst_1g": 9846.21,
-    "ex_gst_10g": 95594.28,
-    "with_gst_10g": 98462.11
+    "ex_gst_1g": 9556.65,
+    "with_gst_1g": 9843.35,
+    "ex_gst_10g": 95566.47,
+    "with_gst_10g": 98433.46
    }
   },
-  "sigma_pct": 1.723,
-  "logged": true
+  "sigma_pct": 1.674,
+  "logged": false
  },
  "drivers": [
   {
    "key": "DFII10",
    "label": "US real interest rates",
-   "as_of": "2026-12-11",
-   "level": 2.79,
+   "as_of": "2026-12-14",
+   "level": 2.78,
    "change_7d": -0.11,
    "unit": "pts",
    "push": 1,
@@ -168,9 +168,9 @@
   {
    "key": "T10YIE",
    "label": "US inflation expectations",
-   "as_of": "2026-12-14",
-   "level": 2.08,
-   "change_7d": -0.04,
+   "as_of": "2026-12-15",
+   "level": 2.07,
+   "change_7d": -0.06,
    "unit": "pts",
    "push": -1,
    "why": "People buy gold to protect savings when they expect prices to rise."
@@ -178,9 +178,9 @@
   {
    "key": "VIXCLS",
    "label": "Stock-market fear (VIX)",
-   "as_of": "2026-12-11",
-   "level": 23.25,
-   "change_7d": 7.29,
+   "as_of": "2026-12-14",
+   "level": 24.61,
+   "change_7d": 5.8,
    "unit": "%",
    "push": 1,
    "why": "When markets panic, money moves to gold as a safe place."
@@ -207,25 +207,25 @@
   }
  ],
  "backtest": {
-  "test_days": 732,
+  "test_days": 733,
   "test_from": "2024-01-18",
-  "test_to": "2026-12-14",
-  "share_up_days": 0.559,
-  "accuracy_model": 0.522,
-  "accuracy_always_up": 0.559,
+  "test_to": "2026-12-15",
+  "share_up_days": 0.558,
+  "accuracy_model": 0.521,
+  "accuracy_always_up": 0.558,
   "accuracy_std_error": 0.018,
-  "brier_model": 0.2524,
-  "brier_base_rate": 0.2479,
-  "logloss_model": 0.6982,
-  "logloss_base_rate": 0.689,
+  "brier_model": 0.2525,
+  "brier_base_rate": 0.248,
+  "logloss_model": 0.6984,
+  "logloss_base_rate": 0.6891,
   "band80_coverage_empirical": 0.802,
-  "band80_coverage_normal": 0.792,
-  "inr_band80_days": 736,
+  "band80_coverage_normal": 0.793,
+  "inr_band80_days": 737,
   "inr_band80_coverage": 0.807,
-  "inr_band50_coverage": 0.496,
+  "inr_band50_coverage": 0.497,
   "move22_days": 260,
   "move22_median_1g": 129,
-  "move22_within10_share": 0.042
+  "move22_within10_share": 0.038
  },
  "scorecard": {
   "scored": 0,
@@ -264,20 +264,20 @@
  },
  "live_params": {
   "duty_pct": 15.0,
-  "tariff_usd_10g": 1169.0,
-  "usd_inr": 92.273,
-  "usd_oz": 3701.7,
-  "sigma": 0.017234276379531368,
+  "tariff_usd_10g": 1185.0,
+  "usd_inr": 92.0782,
+  "usd_oz": 3703.43,
+  "sigma": 0.0167413297369086,
   "zq80": [
-   -1.2431244167176887,
-   1.3179856404405146
+   -1.2425775517530668,
+   1.31685829048408
   ],
   "zq50": [
-   -0.5045128940437894,
-   0.6696965576663376
+   -0.5044389651287047,
+   0.6690897481329176
   ],
-  "target_shift": 0.9999999206326592,
-  "base_date": "2026-12-15"
+  "target_shift": 0.9999996825463592,
+  "base_date": "2026-12-16"
  },
  "history": [
   {
@@ -1290,7 +1290,11 @@
   },
   {
    "date": "2026-12-15",
-   "k24_with_gst_1g": 12977.63
+   "k24_with_gst_1g": 12953.28
+  },
+  {
+   "date": "2026-12-16",
+   "k24_with_gst_1g": 12978.27
   }
  ],
  "duty_changes": [
