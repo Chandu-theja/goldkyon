@@ -1,39 +1,39 @@
 {
- "generated_at_utc": "2026-12-16T14:57:40+00:00",
+ "generated_at_utc": "2026-12-16T21:01:57+00:00",
  "base_date": "2026-12-16",
  "rates": {
   "24k": {
-   "ex_gst_1g": 12478.48,
-   "with_gst_1g": 12852.83,
-   "ex_gst_10g": 124784.75,
-   "with_gst_10g": 128528.29
+   "ex_gst_1g": 12353.8,
+   "with_gst_1g": 12724.42,
+   "ex_gst_10g": 123538.02,
+   "with_gst_10g": 127244.16
   },
   "22k": {
-   "ex_gst_1g": 11430.28,
-   "with_gst_1g": 11773.19,
-   "ex_gst_10g": 114302.83,
-   "with_gst_10g": 117731.92
+   "ex_gst_1g": 11316.08,
+   "with_gst_1g": 11655.57,
+   "ex_gst_10g": 113160.83,
+   "with_gst_10g": 116555.65
   },
   "18k": {
-   "ex_gst_1g": 9358.86,
-   "with_gst_1g": 9639.62,
-   "ex_gst_10g": 93588.56,
-   "with_gst_10g": 96396.22
+   "ex_gst_1g": 9265.35,
+   "with_gst_1g": 9543.31,
+   "ex_gst_10g": 92653.52,
+   "with_gst_10g": 95433.12
   }
  },
  "inputs": {
-  "usd_inr": 92.0782,
-  "fx_source": "xaus live (xaus.com)",
+  "usd_inr": 92.1,
+  "fx_source": "ECB reference",
   "duty_pct": 15.0,
   "duty_basis": "CBIC tariff value",
   "tariff_usd_10g": 1185.0
  },
  "move": {
   "date": "2026-12-16",
-  "change_24k_10g": -1211.69,
-  "from_world_gold": -1169.16,
-  "from_rupee": -263.53,
-  "from_duty": 220.99,
+  "change_24k_10g": -2458.38,
+  "from_world_gold": -2447.78,
+  "from_rupee": -231.64,
+  "from_duty": 221.04,
   "basis": "published",
   "compared_to": "2026-12-15",
   "rupee_effect_since": "2026-12-15",
@@ -63,85 +63,85 @@
   "target_date": "2026-12-17",
   "low": {
    "24k": {
-    "ex_gst_1g": 12216.72,
-    "with_gst_1g": 12583.22,
-    "ex_gst_10g": 122167.17,
-    "with_gst_10g": 125832.18
+    "ex_gst_1g": 12086.61,
+    "with_gst_1g": 12449.21,
+    "ex_gst_10g": 120866.08,
+    "with_gst_10g": 124492.07
    },
    "22k": {
-    "ex_gst_1g": 11190.51,
-    "with_gst_1g": 11526.23,
-    "ex_gst_10g": 111905.12,
-    "with_gst_10g": 115262.28
+    "ex_gst_1g": 11071.33,
+    "with_gst_1g": 11403.47,
+    "ex_gst_10g": 110713.33,
+    "with_gst_10g": 114034.73
    },
    "18k": {
-    "ex_gst_1g": 9162.54,
-    "with_gst_1g": 9437.41,
-    "ex_gst_10g": 91625.37,
-    "with_gst_10g": 94374.14
+    "ex_gst_1g": 9064.96,
+    "with_gst_1g": 9336.91,
+    "ex_gst_10g": 90649.56,
+    "with_gst_10g": 93369.05
    }
   },
   "high": {
    "24k": {
-    "ex_gst_1g": 12759.7,
-    "with_gst_1g": 13142.49,
-    "ex_gst_10g": 127596.96,
-    "with_gst_10g": 131424.87
+    "ex_gst_1g": 12641.07,
+    "with_gst_1g": 13020.3,
+    "ex_gst_10g": 126410.67,
+    "with_gst_10g": 130202.99
    },
    "22k": {
-    "ex_gst_1g": 11687.88,
-    "with_gst_1g": 12038.52,
-    "ex_gst_10g": 116878.81,
-    "with_gst_10g": 120385.18
+    "ex_gst_1g": 11579.22,
+    "with_gst_1g": 11926.59,
+    "ex_gst_10g": 115792.17,
+    "with_gst_10g": 119265.93
    },
    "18k": {
-    "ex_gst_1g": 9569.77,
-    "with_gst_1g": 9856.86,
-    "ex_gst_10g": 95697.72,
-    "with_gst_10g": 98568.65
+    "ex_gst_1g": 9480.8,
+    "with_gst_1g": 9765.22,
+    "ex_gst_10g": 94808.0,
+    "with_gst_10g": 97652.24
    }
   },
   "likely_low": {
    "24k": {
-    "ex_gst_1g": 12371.78,
-    "with_gst_1g": 12742.93,
-    "ex_gst_10g": 123717.75,
-    "with_gst_10g": 127429.28
+    "ex_gst_1g": 12244.87,
+    "with_gst_1g": 12612.21,
+    "ex_gst_10g": 122448.68,
+    "with_gst_10g": 126122.14
    },
    "22k": {
-    "ex_gst_1g": 11332.55,
-    "with_gst_1g": 11672.52,
-    "ex_gst_10g": 113325.46,
-    "with_gst_10g": 116725.22
+    "ex_gst_1g": 11216.3,
+    "with_gst_1g": 11552.79,
+    "ex_gst_10g": 112162.99,
+    "with_gst_10g": 115527.88
    },
    "18k": {
-    "ex_gst_1g": 9278.83,
-    "with_gst_1g": 9557.2,
-    "ex_gst_10g": 92788.31,
-    "with_gst_10g": 95571.96
+    "ex_gst_1g": 9183.65,
+    "with_gst_1g": 9459.16,
+    "ex_gst_10g": 91836.51,
+    "with_gst_10g": 94591.6
    }
   },
   "likely_high": {
    "24k": {
-    "ex_gst_1g": 12621.58,
-    "with_gst_1g": 13000.22,
-    "ex_gst_10g": 126215.76,
-    "with_gst_10g": 130002.23
+    "ex_gst_1g": 12499.96,
+    "with_gst_1g": 12874.95,
+    "ex_gst_10g": 124999.55,
+    "with_gst_10g": 128749.54
    },
    "22k": {
-    "ex_gst_1g": 11561.36,
-    "with_gst_1g": 11908.2,
-    "ex_gst_10g": 115613.64,
-    "with_gst_10g": 119082.04
+    "ex_gst_1g": 11449.96,
+    "with_gst_1g": 11793.46,
+    "ex_gst_10g": 114499.59,
+    "with_gst_10g": 117934.58
    },
    "18k": {
-    "ex_gst_1g": 9466.18,
-    "with_gst_1g": 9750.17,
-    "ex_gst_10g": 94661.82,
-    "with_gst_10g": 97501.67
+    "ex_gst_1g": 9374.97,
+    "with_gst_1g": 9656.22,
+    "ex_gst_10g": 93749.66,
+    "with_gst_10g": 96562.15
    }
   },
-  "sigma_pct": 1.691,
+  "sigma_pct": 1.744,
   "logged": false
  },
  "drivers": [
@@ -188,11 +188,11 @@
   {
    "key": "DCOILBRENTEU",
    "label": "Oil price (Brent)",
-   "as_of": "2026-12-08",
-   "level": 101.36,
-   "change_7d": 3.13,
+   "as_of": "2026-12-15",
+   "level": 83.33,
+   "change_7d": -17.79,
    "unit": "%",
-   "push": 1,
+   "push": -1,
    "why": "Dearer oil lifts inflation fears and India's import bill."
   },
   {
@@ -222,7 +222,7 @@
   "band80_coverage_normal": 0.792,
   "inr_band80_days": 737,
   "inr_band80_coverage": 0.821,
-  "inr_band50_coverage": 0.514,
+  "inr_band50_coverage": 0.513,
   "move22_days": 260,
   "move22_median_1g": 129,
   "move22_within10_share": 0.038
@@ -289,9 +289,9 @@
  "live_params": {
   "duty_pct": 15.0,
   "tariff_usd_10g": 1185.0,
-  "usd_inr": 92.0782,
-  "usd_oz": 3662.29,
-  "sigma": 0.016909581197782433,
+  "usd_inr": 92.1,
+  "usd_oz": 3619.19,
+  "sigma": 0.01744092934955716,
   "zq80": [
    -1.2537045520329109,
    1.3179856435985107
@@ -300,7 +300,7 @@
    -0.5078279206572347,
    0.6743446845843198
   ],
-  "target_shift": 0.9999996794480095,
+  "target_shift": 1.0,
   "base_date": "2026-12-16"
  },
  "history": [
@@ -1318,7 +1318,7 @@
   },
   {
    "date": "2026-12-16",
-   "k24_with_gst_1g": 12852.83
+   "k24_with_gst_1g": 12724.42
   }
  ],
  "duty_changes": [
