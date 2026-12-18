@@ -1,7 +1,45 @@
 {
- "generated_at_utc": "2026-12-17T17:56:17+00:00",
- "base_date": "2026-12-17",
+ "generated_at_utc": "2026-12-18T09:32:04+00:00",
+ "base_date": "2026-12-18",
  "rates": {
+  "24k": {
+   "ex_gst_1g": 12556.32,
+   "with_gst_1g": 12933.01,
+   "ex_gst_10g": 125563.22,
+   "with_gst_10g": 129330.12
+  },
+  "22k": {
+   "ex_gst_1g": 11501.59,
+   "with_gst_1g": 11846.64,
+   "ex_gst_10g": 115015.91,
+   "with_gst_10g": 118466.39
+  },
+  "18k": {
+   "ex_gst_1g": 9417.24,
+   "with_gst_1g": 9699.76,
+   "ex_gst_10g": 94172.42,
+   "with_gst_10g": 96997.59
+  }
+ },
+ "inputs": {
+  "usd_inr": 92.3905,
+  "fx_source": "xaus live (xaus.com)",
+  "duty_pct": 15.0,
+  "duty_basis": "CBIC tariff value",
+  "tariff_usd_10g": 1185.0
+ },
+ "move": {
+  "date": "2026-12-18",
+  "change_24k_10g": 160.38,
+  "from_world_gold": 37.39,
+  "from_rupee": 122.99,
+  "from_duty": 0.0,
+  "basis": "published",
+  "compared_to": "2026-12-17",
+  "rupee_effect_since": "2026-12-17",
+  "rupee_effect_is_one_day": true
+ },
+ "previous_rates": {
   "24k": {
    "ex_gst_1g": 12540.28,
    "with_gst_1g": 12916.49,
@@ -21,138 +59,100 @@
    "with_gst_10g": 96873.67
   }
  },
- "inputs": {
-  "usd_inr": 92.3,
-  "fx_source": "ECB reference",
-  "duty_pct": 15.0,
-  "duty_basis": "CBIC tariff value",
-  "tariff_usd_10g": 1185.0
- },
- "move": {
-  "date": "2026-12-17",
-  "change_24k_10g": 1864.79,
-  "from_world_gold": 1593.06,
-  "from_rupee": 271.73,
-  "from_duty": 0.0,
-  "basis": "published",
-  "compared_to": "2026-12-16",
-  "rupee_effect_since": "2026-12-16",
-  "rupee_effect_is_one_day": true
- },
- "previous_rates": {
-  "24k": {
-   "ex_gst_1g": 12353.8,
-   "with_gst_1g": 12724.42,
-   "ex_gst_10g": 123538.02,
-   "with_gst_10g": 127244.16
-  },
-  "22k": {
-   "ex_gst_1g": 11316.08,
-   "with_gst_1g": 11655.57,
-   "ex_gst_10g": 113160.83,
-   "with_gst_10g": 116555.65
-  },
-  "18k": {
-   "ex_gst_1g": 9265.35,
-   "with_gst_1g": 9543.31,
-   "ex_gst_10g": 92653.52,
-   "with_gst_10g": 95433.12
-  }
- },
  "forecast": {
-  "target_date": "2026-12-18",
+  "target_date": "2026-12-21",
   "low": {
    "24k": {
-    "ex_gst_1g": 12283.96,
-    "with_gst_1g": 12652.47,
-    "ex_gst_10g": 122839.55,
-    "with_gst_10g": 126524.74
+    "ex_gst_1g": 12305.69,
+    "with_gst_1g": 12674.86,
+    "ex_gst_10g": 123056.87,
+    "with_gst_10g": 126748.58
    },
    "22k": {
-    "ex_gst_1g": 11252.1,
-    "with_gst_1g": 11589.67,
-    "ex_gst_10g": 112521.03,
-    "with_gst_10g": 115896.66
+    "ex_gst_1g": 11272.01,
+    "with_gst_1g": 11610.17,
+    "ex_gst_10g": 112720.1,
+    "with_gst_10g": 116101.7
    },
    "18k": {
-    "ex_gst_1g": 9212.97,
-    "with_gst_1g": 9489.36,
-    "ex_gst_10g": 92129.66,
-    "with_gst_10g": 94893.55
+    "ex_gst_1g": 9229.27,
+    "with_gst_1g": 9506.14,
+    "ex_gst_10g": 92292.66,
+    "with_gst_10g": 95061.43
    }
   },
   "high": {
    "24k": {
-    "ex_gst_1g": 12815.63,
-    "with_gst_1g": 13200.1,
-    "ex_gst_10g": 128156.34,
-    "with_gst_10g": 132001.03
+    "ex_gst_1g": 12826.63,
+    "with_gst_1g": 13211.43,
+    "ex_gst_10g": 128266.34,
+    "with_gst_10g": 132114.33
    },
    "22k": {
-    "ex_gst_1g": 11739.12,
-    "with_gst_1g": 12091.29,
-    "ex_gst_10g": 117391.21,
-    "with_gst_10g": 120912.94
+    "ex_gst_1g": 11749.2,
+    "with_gst_1g": 12101.67,
+    "ex_gst_10g": 117491.97,
+    "with_gst_10g": 121016.73
    },
    "18k": {
-    "ex_gst_1g": 9611.73,
-    "with_gst_1g": 9900.08,
-    "ex_gst_10g": 96117.26,
-    "with_gst_10g": 99000.77
+    "ex_gst_1g": 9619.98,
+    "with_gst_1g": 9908.57,
+    "ex_gst_10g": 96199.76,
+    "with_gst_10g": 99085.75
    }
   },
   "likely_low": {
    "24k": {
-    "ex_gst_1g": 12435.77,
-    "with_gst_1g": 12808.84,
-    "ex_gst_10g": 124357.72,
-    "with_gst_10g": 128088.45
+    "ex_gst_1g": 12454.17,
+    "with_gst_1g": 12827.79,
+    "ex_gst_10g": 124541.65,
+    "with_gst_10g": 128277.9
    },
    "22k": {
-    "ex_gst_1g": 11391.17,
-    "with_gst_1g": 11732.9,
-    "ex_gst_10g": 113911.67,
-    "with_gst_10g": 117329.02
+    "ex_gst_1g": 11408.02,
+    "with_gst_1g": 11750.26,
+    "ex_gst_10g": 114080.16,
+    "with_gst_10g": 117502.56
    },
    "18k": {
-    "ex_gst_1g": 9326.83,
-    "with_gst_1g": 9606.63,
-    "ex_gst_10g": 93268.29,
-    "with_gst_10g": 96066.34
+    "ex_gst_1g": 9340.62,
+    "with_gst_1g": 9620.84,
+    "ex_gst_10g": 93406.24,
+    "with_gst_10g": 96208.43
    }
   },
   "likely_high": {
    "24k": {
-    "ex_gst_1g": 12679.96,
-    "with_gst_1g": 13060.36,
-    "ex_gst_10g": 126799.57,
-    "with_gst_10g": 130603.56
+    "ex_gst_1g": 12693.46,
+    "with_gst_1g": 13074.27,
+    "ex_gst_10g": 126934.64,
+    "with_gst_10g": 130742.68
    },
    "22k": {
-    "ex_gst_1g": 11614.84,
-    "with_gst_1g": 11963.29,
-    "ex_gst_10g": 116148.41,
-    "with_gst_10g": 119632.86
+    "ex_gst_1g": 11627.21,
+    "with_gst_1g": 11976.03,
+    "ex_gst_10g": 116272.13,
+    "with_gst_10g": 119760.3
    },
    "18k": {
-    "ex_gst_1g": 9509.97,
-    "with_gst_1g": 9795.27,
-    "ex_gst_10g": 95099.68,
-    "with_gst_10g": 97952.67
+    "ex_gst_1g": 9520.1,
+    "with_gst_1g": 9805.7,
+    "ex_gst_10g": 95200.98,
+    "with_gst_10g": 98057.01
    }
   },
-  "sigma_pct": 1.648,
-  "logged": true
+  "sigma_pct": 1.616,
+  "logged": false
  },
  "drivers": [
   {
    "key": "DFII10",
    "label": "US real interest rates",
-   "as_of": "2026-12-15",
-   "level": 2.77,
-   "change_7d": -0.11,
+   "as_of": "2026-12-16",
+   "level": 2.81,
+   "change_7d": 0.0,
    "unit": "pts",
-   "push": 1,
+   "push": 0,
    "why": "Higher real rates make interest-paying assets more attractive than gold, which pays nothing."
   },
   {
@@ -168,9 +168,9 @@
   {
    "key": "T10YIE",
    "label": "US inflation expectations",
-   "as_of": "2026-12-16",
-   "level": 2.09,
-   "change_7d": -0.02,
+   "as_of": "2026-12-17",
+   "level": 2.13,
+   "change_7d": 0.0,
    "unit": "pts",
    "push": 0,
    "why": "People buy gold to protect savings when they expect prices to rise."
@@ -208,20 +208,20 @@
  ],
  "backtest": {
   "test_days": 732,
-  "test_from": "2024-01-22",
-  "test_to": "2026-12-16",
-  "share_up_days": 0.559,
-  "accuracy_model": 0.51,
-  "accuracy_always_up": 0.559,
+  "test_from": "2024-01-23",
+  "test_to": "2026-12-17",
+  "share_up_days": 0.557,
+  "accuracy_model": 0.516,
+  "accuracy_always_up": 0.557,
   "accuracy_std_error": 0.018,
-  "brier_model": 0.2528,
-  "brier_base_rate": 0.248,
-  "logloss_model": 0.699,
-  "logloss_base_rate": 0.6892,
+  "brier_model": 0.2527,
+  "brier_base_rate": 0.2481,
+  "logloss_model": 0.6989,
+  "logloss_base_rate": 0.6893,
   "band80_coverage_empirical": 0.803,
   "band80_coverage_normal": 0.792,
-  "inr_band80_days": 738,
-  "inr_band80_coverage": 0.818,
+  "inr_band80_days": 739,
+  "inr_band80_coverage": 0.821,
   "inr_band50_coverage": 0.514,
   "move22_days": 260,
   "move22_median_1g": 129,
@@ -261,7 +261,7 @@
    "entries": []
   },
   "Chennai": {
-   "scored": 2,
+   "scored": 3,
    "within": 2,
    "within_inr": 30,
    "median_abs_diff": 0,
@@ -281,20 +281,28 @@
      "board": 11700,
      "diff": 0,
      "source": "grtjewels.com, khazanajewellery.com"
+    },
+    {
+     "date": "2026-12-18",
+     "karat": "22k",
+     "estimate": 11715,
+     "board": 11675,
+     "diff": 40,
+     "source": "grtjewels.com, khazanajewellery.com"
     }
    ]
   }
  },
  "board_premiums": {
   "Tirupati": {
-   "premium": 0.02045,
-   "basis": "margin from 13 Chennai reports, plus Tirupati's usual +0.3% vs Chennai",
+   "premium": 0.02043,
+   "basis": "margin from 17 Chennai reports, plus Tirupati's usual +0.3% vs Chennai",
    "label": "Tirupati jewellers",
    "state": "Andhra Pradesh"
   },
   "Chennai": {
-   "premium": 0.0177,
-   "basis": "from 13 Chennai board-rate reports",
+   "premium": 0.01768,
+   "basis": "from 17 Chennai board-rate reports",
    "label": "GRT & Khazana (Chennai)",
    "state": "Tamil Nadu"
   }
@@ -303,30 +311,27 @@
   "2026-12-14": 12608.9,
   "2026-12-15": 12577.6,
   "2026-12-16": 12563.97,
-  "2026-12-17": 12549.79
+  "2026-12-17": 12549.79,
+  "2026-12-18": 12568.8
  },
  "live_params": {
   "duty_pct": 15.0,
   "tariff_usd_10g": 1185.0,
-  "usd_inr": 92.3,
-  "usd_oz": 3672.99,
-  "sigma": 0.016479611077925956,
+  "usd_inr": 92.3905,
+  "usd_oz": 3674.25,
+  "sigma": 0.016160772936495732,
   "zq80": [
-   -1.2531841904648258,
-   1.3179856434137633
+   -1.2476249115826865,
+   1.3179856436413275
   ],
   "zq50": [
-   -0.5078279206572347,
-   0.6721414316345986
+   -0.5054820548631231,
+   0.6721902455536115
   ],
-  "target_shift": 1.0,
-  "base_date": "2026-12-17"
+  "target_shift": 0.9999998407176879,
+  "base_date": "2026-12-18"
  },
  "history": [
-  {
-   "date": "2025-12-16",
-   "k24_with_gst_1g": 13843.22
-  },
   {
    "date": "2025-12-17",
    "k24_with_gst_1g": 13879.42
@@ -1337,7 +1342,11 @@
   },
   {
    "date": "2026-12-17",
-   "k24_with_gst_1g": 12916.49
+   "k24_with_gst_1g": 12984.5
+  },
+  {
+   "date": "2026-12-18",
+   "k24_with_gst_1g": 12933.01
   }
  ],
  "duty_changes": [
