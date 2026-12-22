@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gold rate in Tirupati today: 22K, 24K, 18K per gram | GoldKyon</title><meta name="description" content="Today's gold rate in Tirupati for 22K, 24K and 18K per gram, why it moved, and tomorrow's likely range.">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vendor/lenis.css"><link rel="stylesheet" href="style.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin></head><body>
 <div id="bg" aria-hidden="true"></div>
 <header><a class="brand" href="/">Gold<span>Kyon</span></a><nav><a href="/" aria-current=page>Today</a><a href="how-it-works.html">How it works</a></nav></header>
@@ -198,7 +198,9 @@ async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-stor
  for(const f of [()=>box(r,L),()=>boards(r,L,now),()=>market(r,L,now)]){try{f()}catch(e){console.error(e)}}}
 tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 </script>
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script defer src="vendor/gsap.min.js"></script>
+<script defer src="vendor/ScrollTrigger.min.js"></script>
+<script defer src="vendor/SplitText.min.js"></script>
+<script defer src="vendor/DrawSVGPlugin.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js"></script>
 <script defer src="motion.js"></script></body></html>

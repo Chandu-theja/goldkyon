@@ -5,6 +5,18 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-22
 
+### Changed: motion rebuilt from the official GSAP, Lenis and Vanta repos
+- Source: the clones in `~/src/references` (GSAP 3.15.1, Lenis 1.3.32, Vanta 0.5.24).
+- **Self-hosted** in `site/vendor/`: gsap, ScrollTrigger, SplitText, DrawSVGPlugin (byte-identical to
+  npm 3.15.1), vanta.fog and the three.js r134 build Vanta ships, and Lenis's official `lenis.css`.
+  Only Lenis's JS still comes from jsDelivr (the repo holds source, not a build).
+- **SplitText**: the headline and section headings rise in word by word from a mask.
+- **DrawSVG** draws the 12-month chart (replaces the hand-made dash trick).
+- **gsap.matchMedia()** wraps everything: animations revert cleanly when the window crosses 720 px or
+  reduced motion is switched on, and Vanta is destroyed when leaving desktop.
+- **Lenis per its authors' guide**: official CSS, `anchors: true`, GSAP ticker as the only driver,
+  reduced motion left to Lenis's own `respectReducedMotion`.
+
 ### Changed: more motion
 - Stronger, taller Vanta fog (deeper golds, faster, less blur; backdrop 640 px) that drifts slower
   than the page and fades as you scroll (parallax).

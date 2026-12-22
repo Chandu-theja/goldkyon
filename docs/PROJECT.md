@@ -204,7 +204,7 @@ board rate on X of Y days" with a day-by-day table.
 |---|---|
 | `goldkyon/build.py` | Daily pipeline |
 | `goldkyon/pricing.py` | Price formula, duty/tariff lookup, move split |
-| `site/motion.js` | Motion layer from `MOTION_JS` in site.py: GSAP + ScrollTrigger reveals, Lenis smooth scroll, Vanta FOG backdrop (desktop only). Pinned jsDelivr versions; skipped on reduced motion; never touches the figures |
+| `site/motion.js`, `site/vendor/` | Motion layer from `MOTION_JS` in site.py, built from the official repos in `~/src/references`: GSAP 3.15.1 (ScrollTrigger, SplitText, DrawSVG) and Vanta FOG + three r134 self-hosted in `site/vendor/` (copied from GSAP/dist and vanta/dist, vanta/vendor); Lenis 1.3.32 official CSS self-hosted, JS from jsDelivr. Wrapped in gsap.matchMedia (reduced motion, desktop ≥721 px). Never touches the figures. To upgrade: copy the new dist files over and test |
 | `goldkyon/collectors/` | xaus, FRED (falls back to the last good copy, kept in the Actions cache, when FRED answers 403 to GitHub runners), ECB (USD/INR after FRED's last day), CFTC, CBIC, IBJA reference |
 | `api/live.js` | Vercel function: live world price for the page, CDN-cached 60 s |
 | `goldkyon/tariffs.py` | CBIC tariff updater (`--backfill ID…`) |

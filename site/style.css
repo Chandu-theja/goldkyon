@@ -7,8 +7,6 @@ background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent)
 @media(hover:hover){.card:hover,.rate:hover,.fc>*:hover,.drv:hover,.live:hover{translate:0 -3px;box-shadow:0 10px 28px rgba(120,80,20,.12)}}
 #bg canvas{opacity:0;transition:opacity 1.2s}#bg.vanta-on canvas{opacity:1}
 body{position:relative}
-html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
-.lenis.lenis-stopped{overflow:hidden}
 :root{--ink:#1d1b17;--muted:#6b665c;--line:#e7e2d8;--bg:#fbf9f5;--card:#fff;--gold:#a8741a;--up:#1f7a4d;--down:#b3412e}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--gold)}header,main,footer{max-width:860px;margin:0 auto;padding:0 20px}
