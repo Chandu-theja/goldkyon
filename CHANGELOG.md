@@ -3,6 +3,16 @@
 All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
+## 2026-12-22
+
+### Fixed: builds failing since 19 Dec
+- FRED started answering **403 Forbidden** to GitHub's runners (not to other machines), on and off.
+  The build stopped at the FRED step, so 7 of 8 runs from 19-21 Dec failed and the page's daily data
+  did not update. Runs no longer depend on FRED answering: the last good FRED downloads are kept in
+  a separate Actions cache (`goldkyon-fred-*`), and when FRED refuses, the build uses that copy and logs
+  it. If the saved USD/INR copy is more than 21 days old, the run raises a problem (GitHub issue).
+  Recent USD/INR already comes from the ECB, so prices are unaffected by a stale FRED copy.
+
 ## 2026-12-15
 
 ### Added (afternoon): the site checks itself

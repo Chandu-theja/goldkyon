@@ -50,6 +50,15 @@ jobs:
           key: goldkyon-db-${{ github.run_id }}
           restore-keys: goldkyon-db-
 
+      # Last good FRED downloads: FRED sometimes answers 403 to GitHub's runners, and the build
+      # then falls back to these instead of failing. Separate cache so the DB cache key is unchanged.
+      - name: Restore FRED copies
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw/fred_*.csv
+          key: goldkyon-fred-${{ github.run_id }}
+          restore-keys: goldkyon-fred-
+
       - name: Tests
         run: python -m unittest discover -s tests -t .
 
@@ -72,6 +81,13 @@ jobs:
         with:
           path: data/goldkyon.sqlite
           key: goldkyon-db-${{ github.run_id }}
+
+      - name: Save FRED copies
+        if: always() && hashFiles('data/raw/fred_*.csv') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw/fred_*.csv
+          key: goldkyon-fred-${{ github.run_id }}
 
       - name: Commit public outputs
         run: |

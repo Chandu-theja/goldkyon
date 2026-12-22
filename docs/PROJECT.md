@@ -204,7 +204,7 @@ board rate on X of Y days" with a day-by-day table.
 |---|---|
 | `goldkyon/build.py` | Daily pipeline |
 | `goldkyon/pricing.py` | Price formula, duty/tariff lookup, move split |
-| `goldkyon/collectors/` | xaus, FRED, ECB (USD/INR after FRED's last day), CFTC, CBIC, IBJA reference |
+| `goldkyon/collectors/` | xaus, FRED (falls back to the last good copy, kept in the Actions cache, when FRED answers 403 to GitHub runners), ECB (USD/INR after FRED's last day), CFTC, CBIC, IBJA reference |
 | `api/live.js` | Vercel function: live world price for the page, CDN-cached 60 s |
 | `goldkyon/tariffs.py` | CBIC tariff updater (`--backfill ID…`) |
 | `goldkyon/model.py` | Features, backtests (50% and 80% ranges) |

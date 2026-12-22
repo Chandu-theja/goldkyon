@@ -86,6 +86,11 @@ def main():
     tariffs = load_tariffs()
     log("collect: FRED drivers")
     drivers = {sid: fred.series(sid) for sid in fred.SERIES}
+    if fred.STALE:
+        log(f"  FRED refused; using last saved copy for: {', '.join(fred.STALE)}")
+        newest = max(r["date"] for r in drivers["DEXINUS"])
+        if (dt.date.today() - dt.date.fromisoformat(newest)).days > 21:
+            problems.append(f"FRED unreachable and saved USD/INR is old (last {newest}): {fred.STALE[0]}")
     log("collect: CFTC gold positioning")
     cot = cftc.gold_positions()
     log("collect: IBJA reference (internal validation only)")
