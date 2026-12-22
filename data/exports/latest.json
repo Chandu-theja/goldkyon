@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-22T17:34:14+00:00",
+ "generated_at_utc": "2026-12-22T19:16:00+00:00",
  "base_date": "2026-12-22",
  "rates": {
   "24k": {
@@ -142,7 +142,7 @@
    }
   },
   "sigma_pct": 1.541,
-  "logged": false
+  "logged": true
  },
  "drivers": [
   {
@@ -228,8 +228,8 @@
   "move22_within10_share": 0.038
  },
  "scorecard": {
-  "scored": 4,
-  "inside": 4,
+  "scored": 5,
+  "inside": 5,
   "entries": [
    {
     "target_date": "2026-12-16",
@@ -270,10 +270,20 @@
     "likely_low": 123712.48,
     "likely_high": 126116.76,
     "inside_likely": true
+   },
+   {
+    "target_date": "2026-12-22",
+    "low": 121587.83,
+    "high": 126634.14,
+    "actual": 123821.77,
+    "inside": true,
+    "likely_low": 123011.21,
+    "likely_high": 125340.56,
+    "inside_likely": true
    }
   ],
-  "scored_likely": 4,
-  "inside_likely": 4
+  "scored_likely": 5,
+  "inside_likely": 5
  },
  "board_scorecards": {
   "Tirupati": {
