@@ -120,6 +120,13 @@ def price_chart(d, w=760, h=260):
 
 # ------------------------------------------------------------------ page parts
 CSS = """
+#bg{position:absolute;top:0;left:0;right:0;height:460px;z-index:-1;overflow:hidden;pointer-events:none;
+background:radial-gradient(60% 80% at 70% 0%,rgba(240,199,110,.35),transparent 70%),radial-gradient(50% 60% at 15% 10%,rgba(246,226,179,.5),transparent 70%);
+-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+#bg canvas{opacity:0;transition:opacity 1.2s}#bg.vanta-on canvas{opacity:1}
+body{position:relative}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
 :root{--ink:#1d1b17;--muted:#6b665c;--line:#e7e2d8;--bg:#fbf9f5;--card:#fff;--gold:#a8741a;--up:#1f7a4d;--down:#b3412e}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--gold)}header,main,footer{max-width:860px;margin:0 auto;padding:0 20px}
@@ -328,19 +335,78 @@ def updated_ist(iso_utc):
     return t.strftime("%H:%M IST")
 
 
+# Motion layer: GSAP (reveals), ScrollTrigger, Lenis (smooth scroll), Vanta FOG (gold backdrop,
+# desktop only). Pure decoration: if a CDN fails or the visitor prefers reduced motion, the page
+# is unchanged. It never touches the numbers, which the live script above keeps updating.
+MOTION_JS = r"""
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  var g = window.gsap, ST = window.ScrollTrigger;
+
+  // Smooth scrolling, driven by GSAP's ticker so ScrollTrigger stays in step.
+  if (window.Lenis) {
+    var lenis = new Lenis({ lerp: 0.1, autoRaf: !g });
+    if (g) {
+      if (ST) lenis.on("scroll", ST.update);
+      g.ticker.add(function (t) { lenis.raf(t * 1000); });
+      g.ticker.lagSmoothing(0);
+    }
+  }
+
+  if (g) {
+    if (ST) g.registerPlugin(ST);
+    g.from("header, main > .top > *", { y: 14, autoAlpha: 0, duration: 0.7, ease: "power3.out", stagger: 0.08 });
+    var items = g.utils.toArray("main > .hero, main > h2, main > .card, main > .note, .rates > *, .fc > *, .drivers > *, .toggle");
+    if (ST && items.length) {
+      g.set(items, { y: 22, autoAlpha: 0 });
+      ST.batch(items, {
+        start: "top 92%", once: true,
+        onEnter: function (b) { g.to(b, { y: 0, autoAlpha: 1, duration: 0.7, ease: "power3.out", stagger: 0.06, overwrite: true }); }
+      });
+      // anything already above the fold when the page opens
+      ST.refresh();
+    }
+  }
+
+  // Vanta gold fog behind the top of the page: larger screens only, and not on data saver.
+  var bg = document.getElementById("bg"), c = navigator.connection;
+  if (!bg || !window.matchMedia("(min-width: 721px)").matches || (c && c.saveData)) return;
+  function load(src, cb) { var s = document.createElement("script"); s.src = src; s.onload = cb; document.head.appendChild(s); }
+  load("https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js", function () {
+    load("https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.fog.min.js", function () {
+      if (!window.VANTA) return;
+      window.VANTA.FOG({
+        el: bg, THREE: window.THREE, mouseControls: true, touchControls: false, gyroControls: false,
+        highlightColor: 0xf0c76e, midtoneColor: 0xf6e2b3, lowlightColor: 0xfbf3e1, baseColor: 0xfbf9f5,
+        blurFactor: 0.55, speed: 0.9, zoom: 0.7
+      });
+      bg.classList.add("vanta-on");
+    });
+  });
+})();
+"""
+
+
 def page(title, body, active):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if href == active else ""}>{label}</a>'
                   for href, label in (("/", "Today"), ("how-it-works.html", "How it works")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="Today's gold rate in Tirupati for 22K, 24K and 18K per gram, why it moved, and tomorrow's likely range.">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin></head><body>
+<div id="bg" aria-hidden="true"></div>
 <header><a class="brand" href="/">Gold<span>Kyon</span></a><nav>{nav}</nav></header>
 <main>{body}</main>
 <footer>Information only, not investment advice. Rates are indicative: computed from the world gold price, the rupee rate and India's import duty.
 Jewellers add their own margin, GST and making charges. Forecast ranges are probabilities and will sometimes be wrong.
 Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-theja/goldkyon</a>.</footer>
-<script>{JS}</script></body></html>"""
+<script>{JS}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js"></script>
+<script defer src="motion.js"></script></body></html>"""
 
 
 def board_record(d, city, label):
@@ -544,6 +610,7 @@ def main():
     d = json.loads(SRC.read_text())
     OUT.mkdir(exist_ok=True)
     (OUT / "style.css").write_text(CSS.strip() + "\n")
+    (OUT / "motion.js").write_text(MOTION_JS.strip() + "\n")
     (OUT / "index.html").write_text(home(d))
     (OUT / "how-it-works.html").write_text(how(d))
     (OUT / "latest.json").write_text(SRC.read_text())

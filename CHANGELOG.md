@@ -5,6 +5,17 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-22
 
+### Added: motion layer (GSAP, Lenis, Vanta)
+- **GSAP 3.15.1 + ScrollTrigger**: the header and top block fade in on load; board boxes, cards, rate
+  cards, ranges and drivers slide in as they scroll into view.
+- **Lenis 1.3.32** smooth scrolling, driven by GSAP's ticker so ScrollTrigger stays in sync.
+- **Vanta FOG 0.5.24** (with three.js r134) as a soft gold backdrop behind the top of the page, on
+  screens wider than 720 px only and not with data saver on. Phones get a static CSS gold glow instead
+  (saves about 600 KB and battery). three.js and Vanta load only after the page is up.
+- All of it lives in `site/motion.js` (`MOTION_JS` in `site.py`) and is decoration only: it never
+  touches the numbers, it is skipped for visitors who prefer reduced motion, and if the CDN
+  (jsDelivr, pinned versions) fails, the page shows exactly as before.
+
 ### Fixed: builds failing since 19 Dec
 - FRED started answering **403 Forbidden** to GitHub's runners (not to other machines), on and off.
   The build stopped at the FRED step, so 7 of 8 runs from 19-21 Dec failed and the page's daily data
