@@ -5,6 +5,14 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-22
 
+### Changed: more motion
+- Stronger, taller Vanta fog (deeper golds, faster, less blur; backdrop 640 px) that drifts slower
+  than the page and fades as you scroll (parallax).
+- **Count-up** on every big rupee figure (board rates, live box, market cards) as it comes into view.
+  It stops and leaves the live value alone if the live script updates the number mid-animation.
+- The 12-month chart line draws itself in; a light sweep crosses the gold board boxes every few
+  seconds; board boxes settle in with a slight scale; cards lift on hover.
+
 ### Added: motion layer (GSAP, Lenis, Vanta)
 - **GSAP 3.15.1 + ScrollTrigger**: the header and top block fade in on load; board boxes, cards, rate
   cards, ranges and drivers slide in as they scroll into view.
