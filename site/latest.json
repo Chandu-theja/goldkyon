@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-23T17:16:21+00:00",
+ "generated_at_utc": "2026-12-23T18:58:30+00:00",
  "base_date": "2026-12-23",
  "rates": {
   "24k": {
@@ -142,7 +142,7 @@
    }
   },
   "sigma_pct": 1.498,
-  "logged": false
+  "logged": true
  },
  "drivers": [
   {
@@ -188,11 +188,11 @@
   {
    "key": "DCOILBRENTEU",
    "label": "Oil price (Brent)",
-   "as_of": "2026-12-15",
-   "level": 83.33,
-   "change_7d": -17.79,
+   "as_of": "2026-12-22",
+   "level": 93.05,
+   "change_7d": 11.66,
    "unit": "%",
-   "push": -1,
+   "push": 1,
    "why": "Dearer oil lifts inflation fears and India's import bill."
   },
   {
@@ -228,8 +228,8 @@
   "move22_within10_share": 0.038
  },
  "scorecard": {
-  "scored": 5,
-  "inside": 5,
+  "scored": 6,
+  "inside": 6,
   "entries": [
    {
     "target_date": "2026-12-16",
@@ -280,10 +280,20 @@
     "likely_low": 123011.21,
     "likely_high": 125340.56,
     "inside_likely": true
+   },
+   {
+    "target_date": "2026-12-23",
+    "low": 121471.76,
+    "high": 126362.38,
+    "actual": 123410.55,
+    "inside": true,
+    "likely_low": 122860.99,
+    "likely_high": 125110.97,
+    "inside_likely": true
    }
   ],
-  "scored_likely": 5,
-  "inside_likely": 5
+  "scored_likely": 6,
+  "inside_likely": 6
  },
  "board_scorecards": {
   "Tirupati": {
@@ -338,6 +348,12 @@
     }
    ]
   }
+ },
+ "board_range_score": {
+  "runs": 0,
+  "inside": 0,
+  "days": 0,
+  "share": null
  },
  "board_premiums": {
   "Tirupati": {
