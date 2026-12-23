@@ -343,3 +343,91 @@ def checks(now, readings, mornings=None, reports=None):
 
 def scorecards(reports=None):
     return {city: scorecard(city, reports) for city, _, _ in PLACES}
+
+
+# --- Tomorrow's board range, sized to the time left until it is set -------------------------------
+# The next board rate is set from the world price at 09:30 IST on the next board day. The daily
+# range (fitted on close-to-close moves) assumes 24 h of movement; late in the day far less time
+# is left, so the range is scaled by sqrt(gold trading hours left / 23), with a floor so it never
+# claims more certainty than a quarter-day of trading. The page does the same in JavaScript
+# (rangeFrac in site.py); every scheduled run logs the range it would show, and the 09:30 IST
+# price scores it.
+RANGE_LOG = ROOT / "data" / "board_range_log.csv"
+RANGE_FIELDS = ["run_at_utc", "target_date", "trading_hours", "frac", "r24_now_1g", "lo24_1g", "hi24_1g"]
+TRADING_HOURS_PER_DAY = 23.0
+MIN_FRAC, MAX_FRAC = 0.25, 2.0
+RANGE_ALERT_MIN_RUNS, RANGE_ALERT_SHARE = 20, 0.30
+
+
+def gold_trading(t):
+    """Is the world gold market (COMEX/Globex hours) open at UTC datetime t? Closed Friday
+    22:00 UTC to Sunday 23:00 UTC, and 22:00-23:00 UTC on weekdays."""
+    wd, h = t.weekday(), t.hour
+    if wd == 5 or (wd == 4 and h >= 22) or (wd == 6 and h < 23):
+        return False
+    return h != 22
+
+
+def next_board_target(now):
+    """(date, 04:00 UTC datetime) of the next board setting the 'tomorrow' range is for: the board
+    day after today's (Sunday counts as Saturday's), as on the page."""
+    t = now + dt.timedelta(hours=5, minutes=30)
+    d = t.date() - dt.timedelta(days=1) if t.weekday() == 6 else t.date()
+    d += dt.timedelta(days=1)
+    if d.weekday() == 6:
+        d += dt.timedelta(days=1)
+    return d, dt.datetime(d.year, d.month, d.day, *SET_UTC, tzinfo=dt.timezone.utc)
+
+
+def range_frac(now):
+    """(trading hours until the next board setting, share of a trading day used to size the range)."""
+    _, target = next_board_target(now)
+    step, t, hours = dt.timedelta(minutes=15), now, 0.0
+    while t < target:
+        if gold_trading(t):
+            hours += 0.25
+        t += step
+    return hours, min(MAX_FRAC, max(MIN_FRAC, hours / TRADING_HOURS_PER_DAY))
+
+
+def board_range(r24_now, sig, zq50, shift, frac):
+    """Main (about 1-in-2) range for the 24K market rate at the next board setting."""
+    import math
+    s = sig * math.sqrt(frac)
+    return r24_now * shift * math.exp(zq50[0] * s), r24_now * shift * math.exp(zq50[1] * s)
+
+
+def log_range(now, r24_now, sig, zq50, shift):
+    hours, frac = range_frac(now)
+    lo, hi = board_range(r24_now, sig, zq50, shift, frac)
+    target, _ = next_board_target(now)
+    new = not RANGE_LOG.exists()
+    with open(RANGE_LOG, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=RANGE_FIELDS)
+        if new:
+            w.writeheader()
+        w.writerow({"run_at_utc": now.isoformat(timespec="seconds"), "target_date": target.isoformat(),
+                    "trading_hours": hours, "frac": round(frac, 3), "r24_now_1g": round(r24_now, 2),
+                    "lo24_1g": round(lo, 2), "hi24_1g": round(hi, 2)})
+    return lo, hi
+
+
+def range_scorecard(mornings=None, last_days=14):
+    """How often the logged range held the 09:30 IST rate it was for (target should be ~50%)."""
+    mornings = load_mornings() if mornings is None else mornings
+    if not RANGE_LOG.exists():
+        return {"runs": 0, "inside": 0, "days": 0}
+    with open(RANGE_LOG, newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["target_date"] in mornings]
+    days = sorted({r["target_date"] for r in rows})[-last_days:]
+    rows = [r for r in rows if r["target_date"] in days]
+    inside = sum(float(r["lo24_1g"]) <= mornings[r["target_date"]] <= float(r["hi24_1g"]) for r in rows)
+    return {"runs": len(rows), "inside": inside, "days": len(days),
+            "share": round(inside / len(rows), 3) if rows else None}
+
+
+def range_checks(score):
+    if score["runs"] >= RANGE_ALERT_MIN_RUNS and score["share"] < RANGE_ALERT_SHARE:
+        return [f"Tomorrow's board range held the 09:30 IST rate on only {score['inside']} of {score['runs']} "
+                f"runs over {score['days']} days (should be about half): the time-scaled range is too narrow."]
+    return []

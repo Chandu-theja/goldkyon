@@ -221,3 +221,13 @@ board rate on X of Y days" with a day-by-day table.
 | `vercel.json` | Static hosting config |
 
 Run locally: see the README. Local preview: `python3 -m http.server -d site 8765`.
+
+### Tomorrow's board range (time-scaled, since 2026-12-23)
+The board range ("Tomorrow, 22K most likely") is for the 09:30 IST price on the next board day, so it
+is sized to the gold trading hours left until then: `zq50 × sigma × √(hours/23)`, frac clamped to
+[0.25, 2]. Gold trading hours = COMEX/Globex (closed Fri 22:00–Sun 23:00 UTC, daily 22–23 UTC break;
+exchange holidays are not modelled, which only makes the range wider). Python `board.range_frac` /
+`board_range` and page JS `rangeFrac` must stay identical (tests/test_board_range.py checks).
+Every run logs to `data/board_range_log.csv`; `range_scorecard` scores against `morning_rates.csv`;
+`range_checks` alerts when fewer than 30% hold after 20+ checks. Untested at launch (8 days of 09:30
+prices): watch the scorecard; if it runs well under 50%, raise MIN_FRAC or drop the scaling.

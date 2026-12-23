@@ -260,16 +260,21 @@ def main():
     if scheduled or os.environ.get("GITHUB_ACTIONS") == "true":
         try:
             landed = lambda usd, fx: landed_24k(usd, fx, latest["duty_pct"], latest["tariff_usd_10g"])[2] / 10
-            board.record_mornings(xaus.intraday(48), latest["usd_inr"], landed)
+            pts = xaus.intraday(48)
+            board.record_mornings(pts, latest["usd_inr"], landed)
+            # log the time-scaled range for the next board setting, as the page shows it now
+            if pts:
+                board.log_range(dt.datetime.now(dt.timezone.utc), landed(pts[-1][1], latest["usd_inr"]),
+                                sig, list(fitted.zq50), L / L_today)
         except Exception as e:  # never break the build over this
-            print(f"morning rates not recorded: {e}")
+            print(f"morning rates / board range not recorded: {e}")
         # Self-check: read the board rate GRT and Khazana publish, record it, score our 09:30
         # estimate against it and raise anything off as a GitHub issue (data/problems.txt).
         now = dt.datetime.now(dt.timezone.utc)
         try:
             readings = shopboards.read_all()
             board.observe(readings, now, latest["24k_ex_gst_10g"] / 10)
-            problems = board.checks(now, readings)
+            problems = board.checks(now, readings) + board.range_checks(board.range_scorecard())
         except Exception as e:  # the check must never take the site down; report it instead
             problems = [f"self-check crashed: {type(e).__name__}: {e}"]
         if problems:
@@ -301,6 +306,7 @@ def main():
         "backtest": stats,
         "scorecard": scorecard(),
         "board_scorecards": board.scorecards(),
+        "board_range_score": board.range_scorecard(),
         "board_premiums": board.premiums(board.load_reports()),
         "board_mornings": dict(sorted(board.load_mornings().items())[-7:]),
         # what the page needs to recompute today's rates and tomorrow's ranges from the live price

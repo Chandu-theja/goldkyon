@@ -212,6 +212,16 @@ const dow=d=>new Date(d+'T00:00:00Z').getUTCDay();
 const prevBoardDay=d=>{d=addDay(d,-1);return dow(d)===0?addDay(d,-1):d};
 const nextBoardDay=d=>{d=addDay(d,1);return dow(d)===0?addDay(d,1):d};
 const $=s=>document.querySelectorAll(s);
+// Same as board.range_frac: gold trading hours left until the next board setting (09:30 IST on the
+// next board day), as a share of a 23-hour trading day, kept between 0.25 and 2.
+const goldOpen=ms=>{const t=new Date(ms),wd=t.getUTCDay(),h=t.getUTCHours();
+ if(wd===6||(wd===5&&h>=22)||(wd===0&&h<23))return false;return h!==22};
+function rangeFrac(now){const td=ist(now).toISOString().slice(0,10);
+ const nd=nextBoardDay(dow(td)===0?addDay(td,-1):td),end=Date.parse(nd+'T04:00:00Z');
+ let hrs=0;for(let t=now;t<end;t+=900000){if(goldOpen(t))hrs+=0.25}
+ return Math.min(2,Math.max(0.25,hrs/23))}
+const rng=(now)=>{if(!g.sig||!g.zq50)return [g.rlo,g.rhi];const s=g.sig*Math.sqrt(rangeFrac(now));
+ return [g.shift*Math.exp(g.zq50[0]*s),g.shift*Math.exp(g.zq50[1]*s)]};
 let lastL=null;
 function setBoth(e,ex,f){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=gst()==='with'?e.dataset.with:e.dataset.ex}
 // world price the board for `day` was set from: last 5-minute recording at or before 04:00 UTC,
@@ -235,8 +245,9 @@ function boards(r,L,now){
    e.className='bchg '+(ch>0?'up':ch<0?'down':'')});
   let n=note;if(mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
   $('[data-bset="'+c+'"]').forEach(e=>{e.textContent=n});
-  $('[data-blo="'+c+'"]').forEach(e=>{e.textContent=inr(L*g.rlo*.916*m)});
-  $('[data-bhi="'+c+'"]').forEach(e=>{e.textContent=inr(L*g.rhi*.916*m)})}
+  const rr=rng(now);
+  $('[data-blo="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[0]*.916*m)});
+  $('[data-bhi="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[1]*.916*m)})}
  const nd=nextBoardDay(dow(today)===0?addDay(today,-1):today);
  $('.tmrl').forEach(e=>{e.textContent=e.textContent.replace(/\(.*\)/,'('+dstr(nd)+')')});
  const pe=document.getElementById('pday');if(pe)pe.textContent=dstr(today,true)}
@@ -487,6 +498,25 @@ def r5(x):
     return round(x / 5) * 5
 
 
+def range_record(d):
+    sc = d.get("board_range_score") or {}
+    if not sc.get("runs"):
+        return " Each range shown is logged and checked against the 9:30 AM price; results appear here."
+    return (f" Checked against the 9:30 AM price: it held on {sc['inside']} of {sc['runs']} checks over the last "
+            f"{sc['days']} board days (it should hold about half the time).")
+
+
+def tm_range24(d):
+    """24K market rate (before GST, per gram) range for the next board setting, sized to the gold
+    trading time left at build time (board.range_frac); the page recomputes it live."""
+    lp, fc = d.get("live_params") or {}, d["forecast"]
+    if not lp.get("zq50"):
+        return fc["likely_low"]["24k"]["ex_gst_1g"], fc["likely_high"]["24k"]["ex_gst_1g"]
+    now = dt.datetime.fromisoformat(d["generated_at_utc"])
+    _, frac = board.range_frac(now)
+    return board.board_range(d["rates"]["24k"]["ex_gst_1g"], lp["sigma"], lp["zq50"], lp["target_shift"], frac)
+
+
 def board_box(d, city, state, label, main):
     """Today's board rate for a place: our 09:30 IST rate (when associations set it) + its margin.
     Fixed for the day, like the shop boards. The page script recomputes it from the live feed."""
@@ -497,8 +527,7 @@ def board_box(d, city, state, label, main):
     prem, basis = cp
     r24 = (d.get("board_mornings") or {}).get(d["base_date"]) or r["24k"]["ex_gst_1g"]
     est = {k: r5(r24 * PURITY[k] * (1 + prem)) for k, _, _ in KARATS}
-    lo = fc["likely_low"]["22k"]["ex_gst_1g"] * (1 + prem)
-    hi = fc["likely_high"]["22k"]["ex_gst_1g"] * (1 + prem)
+    lo, hi = (v * 0.916 * (1 + prem) for v in tm_range24(d))
     tmr = day(fc["target_date"], "%a %-d %b")
     c = esc(city)
     others = " · ".join(f'{name} <b><span data-bp="{c}" data-bk="{k}">{inr(est[k])}</span></b>'
@@ -591,7 +620,9 @@ def home(d):
     hero = "".join(boxes)
     board_fc = ("<p class=\"note\"><b>Board rates tomorrow</b> (22K, before GST, main range): "
                 + " · ".join(f'{esc(lb)} <span data-blo="{esc(c)}">{inr(lo)}</span> – <span data-bhi="{esc(c)}">{inr(hi)}</span>'
-                             for lb, lo, hi, c in board_ranges) + "</p>") if board_ranges else ""
+                             for lb, lo, hi, c in board_ranges)
+                + ". Tomorrow's board is set from the gold price at 9:30 AM, so this range is sized to the trading "
+                  "time left until then: it narrows through the evening and night." + range_record(d) + "</p>") if board_ranges else ""
     body = f"""
 <div class="top"><div><h1>Gold rate in {CITY} today</h1>
 <p class="asof">For <span id="pday">{day(d['base_date'])}</span>, <span id="upd">updated {updated_ist(d['generated_at_utc'])}</span>. The page follows the live world gold price while it is open.</p></div>
@@ -628,7 +659,8 @@ We do not predict up or down: in the same test no model beat simply guessing, so
           "tariff": lp.get("tariff_usd_10g", inputs["tariff_usd_10g"]), "prev24": prev["24k"]["ex_gst_1g"],
           "rupee": mv["from_rupee"] / 10, "dutychg": mv["from_duty"] / 10,
           "prem": {c: v["premium"] for c, v in (d.get("board_premiums") or {}).items()},
-          "rlo": fc["likely_low"]["24k"]["ex_gst_1g"] / _L0[0], "rhi": fc["likely_high"]["24k"]["ex_gst_1g"] / _L0[0]}
+          "rlo": fc["likely_low"]["24k"]["ex_gst_1g"] / _L0[0], "rhi": fc["likely_high"]["24k"]["ex_gst_1g"] / _L0[0],
+          "sig": lp.get("sigma"), "zq50": lp.get("zq50"), "shift": lp.get("target_shift", 1)}
     body += f"<script>window.GK={json.dumps(gk)};</script>"
     _L0[0] = None
     return page("Gold rate in Tirupati today: 22K, 24K, 18K per gram | GoldKyon", body, "/")

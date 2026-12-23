@@ -3,6 +3,24 @@
 All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
+## 2026-12-23
+
+### Changed: tomorrow's board range narrows with the time left
+- Tomorrow's board rate is set from the 09:30 IST gold price, but the range was sized for 24 hours
+  of movement at any time of day (about ±₹100 on 22K). It is now sized to the **gold trading hours
+  left until 09:30 IST on the next board day**: half-width × √(hours ÷ 23), kept between ¼ and 2
+  trading days. Example: at 23:00 IST about 9.5 trading hours remain, so the range is about ±₹65
+  instead of ±₹100; on a Saturday afternoon only Sunday night's 5 hours count (floored at ¼ day).
+  The 50% quantiles (`zq50`) and volatility are unchanged; only the time horizon is.
+- Same calculation in Python (`board.range_frac`, `board.board_range`) and on the page (`rangeFrac`);
+  a test checks they agree at 120 times across a week.
+- **Self-checked**: every GitHub run logs the range it would show (`data/board_range_log.csv`), and the
+  09:30 IST price scores it (`board.range_scorecard`, last 14 board days). The result is shown under
+  the board ranges, and a GitHub issue opens if, after 20+ checks, it holds less than 30% of the time
+  (it should be about 50%). Only 8 days of 09:30 prices existed when this shipped, so this is
+  untested until that record builds up.
+- The market-rate "next trading day" range lower down is unchanged (close-to-close, tested on 742 days).
+
 ## 2026-12-22
 
 ### Changed: motion rebuilt from the official GSAP, Lenis and Vanta repos
