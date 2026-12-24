@@ -1,38 +1,38 @@
 {
- "generated_at_utc": "2026-12-24T10:58:27+00:00",
+ "generated_at_utc": "2026-12-24T16:51:06+00:00",
  "base_date": "2026-12-24",
  "rates": {
   "24k": {
-   "ex_gst_1g": 12524.3,
-   "with_gst_1g": 12900.03,
-   "ex_gst_10g": 125242.97,
-   "with_gst_10g": 129000.26
+   "ex_gst_1g": 12508.54,
+   "with_gst_1g": 12883.79,
+   "ex_gst_10g": 125085.38,
+   "with_gst_10g": 128837.94
   },
   "22k": {
-   "ex_gst_1g": 11472.26,
-   "with_gst_1g": 11816.42,
-   "ex_gst_10g": 114722.56,
-   "with_gst_10g": 118164.24
+   "ex_gst_1g": 11457.82,
+   "with_gst_1g": 11801.56,
+   "ex_gst_10g": 114578.21,
+   "with_gst_10g": 118015.55
   },
   "18k": {
-   "ex_gst_1g": 9393.22,
-   "with_gst_1g": 9675.02,
-   "ex_gst_10g": 93932.23,
-   "with_gst_10g": 96750.19
+   "ex_gst_1g": 9381.4,
+   "with_gst_1g": 9662.85,
+   "ex_gst_10g": 93814.04,
+   "with_gst_10g": 96628.46
   }
  },
  "inputs": {
-  "usd_inr": 92.9134,
-  "fx_source": "xaus live (xaus.com)",
+  "usd_inr": 92.89,
+  "fx_source": "ECB reference",
   "duty_pct": 15.0,
   "duty_basis": "CBIC tariff value",
   "tariff_usd_10g": 1185.0
  },
  "move": {
   "date": "2026-12-24",
-  "change_24k_10g": 1832.4,
-  "from_world_gold": 1746.94,
-  "from_rupee": 85.46,
+  "change_24k_10g": 1674.83,
+  "from_world_gold": 1620.96,
+  "from_rupee": 53.86,
   "from_duty": 0.0,
   "basis": "published",
   "compared_to": "2026-12-23",
@@ -63,85 +63,85 @@
   "target_date": "2026-12-25",
   "low": {
    "24k": {
-    "ex_gst_1g": 12297.69,
-    "with_gst_1g": 12666.62,
-    "ex_gst_10g": 122976.93,
-    "with_gst_10g": 126666.23
+    "ex_gst_1g": 12282.45,
+    "with_gst_1g": 12650.92,
+    "ex_gst_10g": 122824.47,
+    "with_gst_10g": 126509.2
    },
    "22k": {
-    "ex_gst_1g": 11264.69,
-    "with_gst_1g": 11602.63,
-    "ex_gst_10g": 112646.87,
-    "with_gst_10g": 116026.27
+    "ex_gst_1g": 11250.72,
+    "with_gst_1g": 11588.24,
+    "ex_gst_10g": 112507.21,
+    "with_gst_10g": 115882.43
    },
    "18k": {
-    "ex_gst_1g": 9223.27,
-    "with_gst_1g": 9499.97,
-    "ex_gst_10g": 92232.7,
-    "with_gst_10g": 94999.68
+    "ex_gst_1g": 9211.84,
+    "with_gst_1g": 9488.19,
+    "ex_gst_10g": 92118.35,
+    "with_gst_10g": 94881.9
    }
   },
   "high": {
    "24k": {
-    "ex_gst_1g": 12768.28,
-    "with_gst_1g": 13151.33,
-    "ex_gst_10g": 127682.8,
-    "with_gst_10g": 131513.28
+    "ex_gst_1g": 12751.97,
+    "with_gst_1g": 13134.53,
+    "ex_gst_10g": 127519.68,
+    "with_gst_10g": 131345.27
    },
    "22k": {
-    "ex_gst_1g": 11695.74,
-    "with_gst_1g": 12046.62,
-    "ex_gst_10g": 116957.44,
-    "with_gst_10g": 120466.16
+    "ex_gst_1g": 11680.8,
+    "with_gst_1g": 12031.23,
+    "ex_gst_10g": 116808.02,
+    "with_gst_10g": 120312.26
    },
    "18k": {
-    "ex_gst_1g": 9576.21,
-    "with_gst_1g": 9863.5,
-    "ex_gst_10g": 95762.1,
-    "with_gst_10g": 98634.96
+    "ex_gst_1g": 9563.98,
+    "with_gst_1g": 9850.89,
+    "ex_gst_10g": 95639.76,
+    "with_gst_10g": 98508.95
    }
   },
   "likely_low": {
    "24k": {
-    "ex_gst_1g": 12431.96,
-    "with_gst_1g": 12804.92,
-    "ex_gst_10g": 124319.62,
-    "with_gst_10g": 128049.21
+    "ex_gst_1g": 12416.41,
+    "with_gst_1g": 12788.91,
+    "ex_gst_10g": 124164.14,
+    "with_gst_10g": 127889.07
    },
    "22k": {
-    "ex_gst_1g": 11387.68,
-    "with_gst_1g": 11729.31,
-    "ex_gst_10g": 113876.78,
-    "with_gst_10g": 117293.08
+    "ex_gst_1g": 11373.44,
+    "with_gst_1g": 11714.64,
+    "ex_gst_10g": 113734.35,
+    "with_gst_10g": 117146.38
    },
    "18k": {
-    "ex_gst_1g": 9323.97,
-    "with_gst_1g": 9603.69,
-    "ex_gst_10g": 93239.72,
-    "with_gst_10g": 96036.91
+    "ex_gst_1g": 9312.31,
+    "with_gst_1g": 9591.68,
+    "ex_gst_10g": 93123.11,
+    "with_gst_10g": 95916.8
    }
   },
   "likely_high": {
    "24k": {
-    "ex_gst_1g": 12648.16,
-    "with_gst_1g": 13027.61,
-    "ex_gst_10g": 126481.61,
-    "with_gst_10g": 130276.06
+    "ex_gst_1g": 12632.12,
+    "with_gst_1g": 13011.09,
+    "ex_gst_10g": 126321.23,
+    "with_gst_10g": 130110.86
    },
    "22k": {
-    "ex_gst_1g": 11585.72,
-    "with_gst_1g": 11933.29,
-    "ex_gst_10g": 115857.15,
-    "with_gst_10g": 119332.87
+    "ex_gst_1g": 11571.02,
+    "with_gst_1g": 11918.15,
+    "ex_gst_10g": 115710.24,
+    "with_gst_10g": 119181.55
    },
    "18k": {
-    "ex_gst_1g": 9486.12,
-    "with_gst_1g": 9770.7,
-    "ex_gst_10g": 94861.21,
-    "with_gst_10g": 97707.04
+    "ex_gst_1g": 9474.09,
+    "with_gst_1g": 9758.31,
+    "ex_gst_10g": 94740.92,
+    "with_gst_10g": 97583.15
    }
   },
-  "sigma_pct": 1.464,
+  "sigma_pct": 1.462,
   "logged": false
  },
  "drivers": [
@@ -178,9 +178,9 @@
   {
    "key": "VIXCLS",
    "label": "Stock-market fear (VIX)",
-   "as_of": "2026-12-22",
-   "level": 17.35,
-   "change_7d": -31.69,
+   "as_of": "2026-12-23",
+   "level": 15.68,
+   "change_7d": -34.03,
    "unit": "%",
    "push": -1,
    "why": "When markets panic, money moves to gold as a safe place."
@@ -389,9 +389,9 @@
  "live_params": {
   "duty_pct": 15.0,
   "tariff_usd_10g": 1185.0,
-  "usd_inr": 92.9134,
-  "usd_oz": 3639.74,
-  "sigma": 0.01463868295809265,
+  "usd_inr": 92.89,
+  "usd_oz": 3635.52,
+  "sigma": 0.014623928213428802,
   "zq80": [
    -1.247291020193785,
    1.3179856438059072
@@ -400,7 +400,7 @@
    -0.5054820548631236,
    0.6722905018490866
   ],
-  "target_shift": 0.9999998403103982,
+  "target_shift": 1.0,
   "base_date": "2026-12-24"
  },
  "history": [
@@ -1418,7 +1418,7 @@
   },
   {
    "date": "2026-12-24",
-   "k24_with_gst_1g": 12900.03
+   "k24_with_gst_1g": 12883.79
   }
  ],
  "duty_changes": [
