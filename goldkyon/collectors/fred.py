@@ -26,7 +26,7 @@ def series(series_id: str, start: str = "2016-01-01") -> list[dict]:
     # FRED drops requests with unknown custom user agents; the stock urllib agent works.
     saved = RAW_DIR / f"fred_{series_id}.csv"
     try:
-        raw = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={start}", ua=None)
+        raw = fetch(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={start}", ua=None, retries=3)
         if raw.lstrip().startswith(b"<"):
             raise RuntimeError(f"FRED returned HTML for {series_id} (series discontinued?)")
         save_raw(f"fred_{series_id}.csv", raw)

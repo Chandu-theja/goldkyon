@@ -2,7 +2,7 @@
 import json
 import urllib.parse
 
-from ..net import fetch, save_raw
+from ..net import fetch_cached
 
 URL = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
 
@@ -14,8 +14,7 @@ def gold_positions(since: str = "2016-01-01") -> list[dict]:
         "$order": "report_date_as_yyyy_mm_dd ASC",
         "$limit": 5000,
     })
-    raw = fetch(f"{URL}?{q}")
-    save_raw("cftc_gold.json", raw)
+    raw = fetch_cached(f"{URL}?{q}", "cftc_gold.json")
     out = []
     for r in json.loads(raw):
         oi = float(r["open_interest_all"])

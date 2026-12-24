@@ -21,7 +21,7 @@ def _text(raw: bytes) -> str:
 
 def recent_rates() -> list[dict]:
     """Last ~30 days of PM-or-latest 999 / 916 / 750 rates per 10g (excl. GST)."""
-    raw = fetch(URL)
+    raw = fetch(URL, retries=2)
     save_raw("ibja_home.html", raw)
     t = _text(raw)
     rows = []

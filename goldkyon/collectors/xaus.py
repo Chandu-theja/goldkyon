@@ -1,5 +1,5 @@
 """World gold price (XAU/USD) from xaus.com: free, keyless, fair use (cache >= 60 s)."""
-from ..net import fetch, fetch_json, save_raw
+from ..net import fetch_cached, fetch_json
 import json
 
 BASE = "https://xaus.com/api/v1"
@@ -12,8 +12,7 @@ def history(days: int = 1825) -> tuple[list[dict], str | None]:
     futures (checked against GC=F: median difference $0.00 in every year 2022-2026). Fine as a
     model input; not republished.
     """
-    raw = fetch(f"{BASE}/history?days={days}")
-    save_raw("xaus_history.json", raw)
+    raw = fetch_cached(f"{BASE}/history?days={days}", "xaus_history.json")
     d = json.loads(raw)
     rows = [{"date": p["d"], "usd_oz": float(p["c"])} for p in d["points"] if p.get("c")]
     rows.sort(key=lambda r: r["date"])

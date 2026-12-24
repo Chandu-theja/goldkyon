@@ -10,7 +10,7 @@ UA = "GoldKyon-check/1.0 (+https://goldkyon.vercel.app; reads the published gold
 
 def grt() -> dict:
     """{karat: rate per gram} from grtjewels.com (22K, 24K, 18K)."""
-    t = fetch("https://www.grtjewels.com/", ua=UA, timeout=40).decode("utf-8", "ignore")
+    t = fetch("https://www.grtjewels.com/", ua=UA, timeout=40, retries=3).decode("utf-8", "ignore")
     out = {}
     for kt, amt in re.findall(r'purity\\?"\s*:\s*\\?"(\d+) KT\\?"\s*,\s*\\?"amount\\?"\s*:\s*(\d+)', t):
         out.setdefault(f"{kt}k", float(amt))
@@ -23,7 +23,7 @@ def grt() -> dict:
 
 def khazana() -> dict:
     """{'22k': rate per gram} from khazanajewellery.com."""
-    t = fetch("https://www.khazanajewellery.com/", ua=UA, timeout=40).decode("utf-8", "ignore")
+    t = fetch("https://www.khazanajewellery.com/", ua=UA, timeout=40, retries=3).decode("utf-8", "ignore")
     t = re.sub(r"<[^>]+>", " ", t)
     m = re.search(r"GOLD\s*-\s*22KT[^₹R]{0,40}(?:₹|Rs\.?)\s*([\d,]+(?:\.\d+)?)", t)
     return {"22k": float(m.group(1).replace(",", ""))} if m else {}

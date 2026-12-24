@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 from .collectors import cftc, ecb, fred, ibja_reference, xaus
+from . import net
 from . import tariffs as tariff_updater
 from .pricing import TARIFF_MAX_AGE_DAYS, decompose, india_rate, load_duties, load_tariffs, tariff_on
 
@@ -76,13 +77,18 @@ def main():
 
     log("collect: world gold (xaus: COMEX front-month archive before first_party_from, spot after)")
     gold, first_party_from = xaus.history(1825)
-    live = xaus.spot()
+    try:
+        live = xaus.spot()
+    except Exception as e:  # spot down: today's rupee rate comes from ECB/FRED instead
+        log(f"  xaus spot unavailable: {e}")
+        live = {"fx_stale": True}
     log("collect: CBIC gold tariff values (official notifications)")
     try:
         _, tariff_problems = tariff_updater.update(gold, log=log)
         problems += [f"CBIC tariff: {p}" for p in tariff_problems]
-    except Exception as e:  # CBIC down or blocked: keep last known values, but say so
-        problems.append(f"CBIC tariff scan failed: {e}")
+    except Exception as e:  # CBIC down or blocked: keep last known values. Not a problem by itself:
+        # the tariff-age check below raises one if no new value is found for too long.
+        log(f"  CBIC tariff scan failed (last known values kept): {e}")
     tariffs = load_tariffs()
     log("collect: FRED drivers")
     drivers = {sid: fred.series(sid) for sid in fred.SERIES}
@@ -228,10 +234,18 @@ def main():
                         "config/tariff_value.csv if the scan missed it.")
     if gate and not gate["passed"]:
         problems.append(f"Computed rate drifted from IBJA: {gate}")
+    # Sources served from a saved copy: fine for a while, a problem only once the data is old.
+    if net.STALE:
+        log(f"  served from saved copies (source down): {'; '.join(net.STALE)}")
+    gold_age = (dt.date.today() - dt.date.fromisoformat(gold[-1]["date"])).days
+    if gold_age > 4:
+        problems.append(f"World gold history is {gold_age} days old (xaus.com down?): "
+                        f"{'; '.join(net.STALE) or 'no new closes'}")
     (ROOT / "data" / "problems.txt").write_text("\n".join(problems) + ("\n" if problems else ""))
     for p_ in problems:
         log(f"PROBLEM: {p_}")
-    return 0 if (gate is None or gate["passed"]) else 1
+    # A drift from IBJA is reported as a problem (GitHub issue), not as a failed build.
+    return 0
 
 
 if __name__ == "__main__":

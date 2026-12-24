@@ -50,14 +50,17 @@ jobs:
           key: goldkyon-db-${{ github.run_id }}
           restore-keys: goldkyon-db-
 
-      # Last good FRED downloads: FRED sometimes answers 403 to GitHub's runners, and the build
-      # then falls back to these instead of failing. Separate cache so the DB cache key is unchanged.
-      - name: Restore FRED copies
+      # Last good download of every source (xaus history, FRED, CFTC, ...): when a source is down
+      # or blocks GitHub's runners, the build uses these instead of failing. Separate cache so the
+      # DB cache key is unchanged. (goldkyon-fred- is the older, FRED-only cache.)
+      - name: Restore source copies
         uses: actions/cache/restore@v4
         with:
-          path: data/raw/fred_*.csv
-          key: goldkyon-fred-${{ github.run_id }}
-          restore-keys: goldkyon-fred-
+          path: data/raw/
+          key: goldkyon-raw-${{ github.run_id }}
+          restore-keys: |
+            goldkyon-raw-
+            goldkyon-fred-
 
       - name: Tests
         run: python -m unittest discover -s tests -t .
@@ -82,12 +85,12 @@ jobs:
           path: data/goldkyon.sqlite
           key: goldkyon-db-${{ github.run_id }}
 
-      - name: Save FRED copies
-        if: always() && hashFiles('data/raw/fred_*.csv') != ''
+      - name: Save source copies
+        if: always() && hashFiles('data/raw/*') != ''
         uses: actions/cache/save@v4
         with:
-          path: data/raw/fred_*.csv
-          key: goldkyon-fred-${{ github.run_id }}
+          path: data/raw/
+          key: goldkyon-raw-${{ github.run_id }}
 
       - name: Commit public outputs
         run: |
@@ -108,13 +111,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="Daily build needs attention"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
           if [ -s data/problems.txt ] || [ "${{ job.status }}" != "success" ]; then
-            body="Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            [ -s data/problems.txt ] && body="$body"$'\n\n'"$(cat data/problems.txt)"
-            existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+            what=$( [ "${{ job.status }}" != "success" ] && echo "The build failed (see the run log)."; cat data/problems.txt 2>/dev/null )
+            key=$(printf '%s' "$what" | sha1sum | cut -c1-12)
+            body="Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"$'\n\n'"$what"$'\n\n'"<!-- problem-key:$key -->"
             if [ -n "$existing" ]; then
-              gh issue comment "$existing" --body "$body"
+              # one email per NEW problem: skip when the same problem was already reported
+              last=$(gh issue view "$existing" --json body,comments --jq '[.body] + [.comments[].body] | last')
+              case "$last" in *"problem-key:$key"*) echo "same problem already reported";; *) gh issue comment "$existing" --body "$body";; esac
             else
               gh issue create --title "$title" --body "$body"
             fi
+          elif [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Resolved: run ${{ github.run_id }} finished cleanly with no problems."
           fi

@@ -3,6 +3,21 @@
 All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
+## 2026-12-24
+
+### Fixed: a source being briefly down no longer fails the build or emails the owner
+- Failures so far were all one source at a time: FRED 403 (19-21 Dec) and xaus.com history 503
+  (24 Dec 10:14 UTC). Every failure sent two emails (GitHub's failure notice and an issue comment).
+- `net.fetch` now retries outages (5xx, 429, network errors) with waits of 5/15/45/90 s and honours
+  Retry-After; other 4xx (blocked) fail at once. FRED, shop pages and IBJA use fewer tries.
+- `net.fetch_cached`: xaus history and CFTC fall back to their last good copy, like FRED already did.
+  The whole `data/raw/` folder is kept in the Actions cache (`goldkyon-raw-*`). xaus spot being down
+  falls back to ECB/FRED for the rupee rate. A CBIC scan failure is logged, not raised (the tariff-age
+  check still alerts). An IBJA drift is raised as a problem, not as a failed build.
+- A problem is raised only when data is actually old: world gold history more than 4 days behind.
+- Alerts: one comment per new problem (each carries a hash; an identical repeat is skipped), and
+  the issue closes itself on the next clean run.
+
 ## 2026-12-23
 
 ### Changed: tomorrow's board range narrows with the time left
