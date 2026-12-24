@@ -31,3 +31,7 @@ date,read_at_utc,source,city,state,karat,board_rate_1g_ex_gst,kind
 2026-12-24,2026-12-24T10:58:28+00:00,grtjewels.com,Chennai,Tamil Nadu,22k,11640.0,morning
 2026-12-24,2026-12-24T10:58:28+00:00,grtjewels.com,Chennai,Tamil Nadu,18k,9531.0,morning
 2026-12-24,2026-12-24T10:58:28+00:00,khazanajewellery.com,Chennai,Tamil Nadu,22k,11640.0,morning
+2026-12-24,2026-12-24T16:59:12+00:00,lalithaa-ap,Tirupati,Andhra Pradesh,22k,11640.0,morning
+2026-12-24,2026-12-24T16:59:12+00:00,lalithaa-ap,Tirupati,Andhra Pradesh,24k,12707.0,morning
+2026-12-24,2026-12-24T16:59:12+00:00,lalithaa-tn,Chennai,Tamil Nadu,22k,11640.0,morning
+2026-12-24,2026-12-24T16:59:12+00:00,lalithaa-tn,Chennai,Tamil Nadu,24k,12707.0,morning

@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-24T16:51:06+00:00",
+ "generated_at_utc": "2026-12-24T16:59:12+00:00",
  "base_date": "2026-12-24",
  "rates": {
   "24k": {
@@ -297,8 +297,20 @@
  },
  "board_scorecards": {
   "Tirupati": {
-   "scored": 0,
-   "entries": []
+   "scored": 1,
+   "within": 0,
+   "within_inr": 30,
+   "median_abs_diff": 50,
+   "entries": [
+    {
+     "date": "2026-12-24",
+     "karat": "22k",
+     "estimate": 11690,
+     "board": 11640,
+     "diff": 50,
+     "source": "Lalithaa Jewellery (Andhra Pradesh) published rate, lalithaa-ap"
+    }
+   ]
   },
   "Chennai": {
    "scored": 6,
@@ -352,7 +364,7 @@
      "estimate": 11660,
      "board": 11640,
      "diff": 20,
-     "source": "grtjewels.com, khazanajewellery.com"
+     "source": "grtjewels.com, khazanajewellery.com, lalithaa-tn"
     }
    ]
   }
@@ -365,16 +377,31 @@
  },
  "board_premiums": {
   "Tirupati": {
-   "premium": 0.02026,
-   "basis": "margin from 29 Chennai reports, plus Tirupati's usual +0.3% vs Chennai",
+   "premium": 0.02043,
+   "basis": "margin from 25 Chennai reports, plus Tirupati's usual +0.3% vs Chennai",
    "label": "Tirupati jewellers",
    "state": "Andhra Pradesh"
   },
   "Chennai": {
-   "premium": 0.01751,
-   "basis": "from 29 Chennai board-rate reports",
+   "premium": 0.01768,
+   "basis": "from 25 Chennai board-rate reports",
    "label": "GRT & Khazana (Chennai)",
    "state": "Tamil Nadu"
+  }
+ },
+ "board_published": {
+  "Chennai": {
+   "2026-12-15": 11725.0,
+   "2026-12-16": 11710.0,
+   "2026-12-17": 11700.0,
+   "2026-12-18": 11675.0,
+   "2026-12-21": 11645.0,
+   "2026-12-22": 11540.0,
+   "2026-12-23": 11560.0,
+   "2026-12-24": 11640.0
+  },
+  "Tirupati": {
+   "2026-12-24": 11640.0
   }
  },
  "board_mornings": {
