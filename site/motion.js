@@ -37,10 +37,10 @@
       var txt = e.textContent, m = txt.match(/^(\D*)([\d,]+)(.*)$/);
       if (!m) return;
       var end = +m[2].replace(/,/g, ""); if (!end) return;
-      var o = { v: end * 0.82 }, last = null;
+      var o = { v: end * 0.82 }, last = txt; // any write by the live script, even before the first frame, stops this
       g.to(o, { v: end, duration: 1.4, delay: delay || 0, ease: "power2.out",
         onUpdate: function () {
-          if (last !== null && e.textContent !== last) { this.kill(); return; }
+          if (e.textContent !== last) { this.kill(); return; }
           last = m[1] + Math.round(o.v).toLocaleString("en-IN") + m[3]; e.textContent = last;
         },
         onComplete: function () { if (e.textContent === last) e.textContent = txt; } });

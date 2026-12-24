@@ -261,7 +261,7 @@ def main():
         try:
             landed = lambda usd, fx: landed_24k(usd, fx, latest["duty_pct"], latest["tariff_usd_10g"])[2] / 10
             pts = xaus.intraday(48)
-            board.record_mornings(pts, latest["usd_inr"], landed)
+            board.record_mornings(pts, latest["usd_inr"], landed, fx_by_date={b["date"]: a["usd_inr"] for a, b in zip(rates, rates[1:])})
             # log the time-scaled range for the next board setting, as the page shows it now
             if pts:
                 board.log_range(dt.datetime.now(dt.timezone.utc), landed(pts[-1][1], latest["usd_inr"]),
@@ -272,7 +272,7 @@ def main():
         # estimate against it and raise anything off as a GitHub issue (data/problems.txt).
         now = dt.datetime.now(dt.timezone.utc)
         try:
-            readings = shopboards.read_all()
+            readings = shopboards.read_all(latest["24k_ex_gst_10g"] / 10)
             board.observe(readings, now, latest["24k_ex_gst_10g"] / 10)
             problems = board.checks(now, readings) + board.range_checks(board.range_scorecard())
         except Exception as e:  # the check must never take the site down; report it instead
@@ -286,7 +286,8 @@ def main():
     # 10:30 IST (05:00 UTC), i.e. before associations announce: a late run never logs.
     now_utc = dt.datetime.now(dt.timezone.utc)
     board_logged = (board.append_estimates(base_date, rate24, entry["run_at_utc"])
-                    if scheduled and not evening and now_utc.hour < board.LOG_BEFORE_UTC_HOUR else [])
+                    if scheduled and not evening and board.SET_UTC[0] <= now_utc.hour < board.LOG_BEFORE_UTC_HOUR
+                    and now_utc.weekday() != 6 else [])
 
     history = [{"date": r["date"], "k24_with_gst_1g": round(r["24k_with_gst_10g"] / 10, 2)}
                for r in rates if r["date"] >= M._shift(base_date, -366)]
@@ -307,7 +308,9 @@ def main():
         "scorecard": scorecard(),
         "board_scorecards": board.scorecards(),
         "board_range_score": board.range_scorecard(),
-        "board_premiums": board.premiums(board.load_reports()),
+        "board_premiums": board.premiums(board.load_reports(), before=base_date),
+        # latest reading of each shop's published 22K per board day (for 'vs yesterday' once published)
+        "board_published": board.published_by_day(),
         "board_mornings": dict(sorted(board.load_mornings().items())[-7:]),
         # what the page needs to recompute today's rates and tomorrow's ranges from the live price
         "live_params": {"duty_pct": latest["duty_pct"], "tariff_usd_10g": latest["tariff_usd_10g"],

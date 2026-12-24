@@ -44,7 +44,7 @@ class TestBoard(unittest.TestCase):
         reports = [rep("2026-12-10", 12940 * 0.916 * 1.018), rep("2026-12-11", 99999)]
         self.assertIn("Tirupati", B.append_estimates("2026-12-11", RATES, "t", reports, mornings=MORN))
         row = [r for r in B.read_log() if r["city"] == "Tirupati"][0]
-        self.assertAlmostEqual(float(row["est_22k_1g_ex_gst"]), 12990 * 0.916 * 1.018, places=1)
+        self.assertEqual(float(row["est_22k_1g_ex_gst"]), round(12990 * 0.916 * 1.018 / 5) * 5)  # 22K in Rs 5 steps
 
     def test_first_morning_run_wins(self):
         reports = [rep("2026-12-10", 12940 * 0.916 * 1.018)]

@@ -231,3 +231,13 @@ exchange holidays are not modelled, which only makes the range wider). Python `b
 Every run logs to `data/board_range_log.csv`; `range_scorecard` scores against `morning_rates.csv`;
 `range_checks` alerts when fewer than 30% hold after 20+ checks. Untested at launch (8 days of 09:30
 prices): watch the scorecard; if it runs well under 50%, raise MIN_FRAC or drop the scaling.
+
+### Published board rates (since 2026-12-24)
+`api/board.js` (CDN 5 min) returns Lalithaa AP/TN (22K, 24K, `set_ist`), GRT (22/24/18K) and Khazana
+(22K). Page `pubFor()` shows the published rate for a box once its board day's rate is out: Tirupati
+<- Lalithaa AP; Chennai <- GRT (only if it equals Lalithaa TN's dated rate, or after 13:00 IST), else
+Lalithaa TN. Our estimate is shown before publication, labelled "estimated". The pipeline reads the
+same sources (`shopboards.read_all`) into `data/board_observed.csv` (sources lalithaa-ap -> Tirupati,
+lalithaa-tn -> Chennai). Terms review 24 Dec 2026: no logos/markup, name shops in plain text, do not
+link Khazana; Kalyan and Jos Alukkas excluded; Tanishq/Bhima block bots (do not bypass).
+Board karats follow GRT: `board.board_karats` (22K in Rs 5 steps, 24K = 22K/0.916, 18K = 22K x 0.75/0.916).

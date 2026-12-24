@@ -24,7 +24,13 @@ MORNING = ROOT / "data" / "morning_rates.csv"  # our rate at 09:30 IST, when ass
 MORNING_FIELDS = ["date", "price_at_utc", "usd_oz", "usd_inr", "r24_ex_gst_1g"]
 OBSERVED = ROOT / "data" / "board_observed.csv"  # shop boards read automatically by each run
 OBS_FIELDS = ["date", "read_at_utc", "source", "city", "state", "karat", "board_rate_1g_ex_gst", "kind"]
-SOURCE_CITY = {"grtjewels.com": ("Chennai", "Tamil Nadu"), "khazanajewellery.com": ("Chennai", "Tamil Nadu")}
+SOURCE_CITY = {"grtjewels.com": ("Chennai", "Tamil Nadu"), "khazanajewellery.com": ("Chennai", "Tamil Nadu"),
+               "lalithaa-ap": ("Tirupati", "Andhra Pradesh"), "lalithaa-tn": ("Chennai", "Tamil Nadu")}
+# Sources whose page carries no date: a reading equal to their previous board day's figure may be a
+# page that hasn't switched yet, so it is only taken as today's from this IST hour on.
+UNDATED = {"grtjewels.com", "khazanajewellery.com"}
+UNDATED_TRUST_FROM_IST_HOUR = 13
+MIN_OWN_DAYS = 5  # board days of a city's own reports before its own margin is used
 MARGIN_WINDOW_DAYS = 10  # the margin follows the last 10 reported board days (dealer premiums drift)
 ALERT_INR = 40  # an estimate further than this from the announced board rate opens a GitHub issue
 MARGIN_SANE = (0.005, 0.035)
@@ -97,6 +103,11 @@ def observe(readings, now, r24_now, mornings=None):
     rows = []
     for source, rates in readings.items():
         city, state = SOURCE_CITY[source]
+        if source in UNDATED and t.date().isoformat() == day and t.hour < UNDATED_TRUST_FROM_IST_HOUR:
+            before = [o for o in have if o["source"] == source and o["karat"] == "22k" and o["date"] < day]
+            if before and rates.get("22k") == float(before[-1]["board_rate_1g_ex_gst"]) and \
+                    not any(o["date"] == day and o["source"] == source for o in have):
+                continue  # looks like yesterday's page still up; wait for it to change (or 13:00)
         for karat, rate in rates.items():
             prior = [o for o in have if o["date"] == day and o["source"] == source and o["karat"] == karat]
             if prior and float(prior[-1]["board_rate_1g_ex_gst"]) == rate:
@@ -142,10 +153,15 @@ def price_at_set(day, points):
     last price before the close. None if the recordings don't reach back that far."""
     t = int(dt.datetime(*map(int, day.split("-")), *SET_UTC, tzinfo=dt.timezone.utc).timestamp())
     before = [p for p in points if p[0] <= t + 300]
-    return before[-1] if before else None
+    if not before:
+        return None
+    # a recording gap: the last price is more than 15 min old although the market was open
+    if before[-1][0] < t - 900 and gold_trading(dt.datetime.fromtimestamp(t, dt.timezone.utc)):
+        return None
+    return before[-1]
 
 
-def record_mornings(points, usd_inr, landed, now=None):
+def record_mornings(points, usd_inr, landed, now=None, fx_by_date=None):
     """Append our 09:30 IST rate for each board day (Mon-Sat) the 5-minute recordings cover and
     that has passed. landed(usd_oz, usd_inr) -> 24K before-GST per gram. Returns dates written."""
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -161,6 +177,11 @@ def record_mornings(points, usd_inr, landed, now=None):
         p = price_at_set(day.isoformat(), points)
         if not p:
             continue
+        # Today: this run's rupee rate, the same live figure the page uses (best on 16-24 Dec).
+        # A back-filled earlier day must not get today's rate: it gets the official rate of the
+        # day before it, known by 09:30 that morning (scored the same as the live rate, 16-24 Dec).
+        today = (now + dt.timedelta(hours=5, minutes=30)).date()
+        fx = usd_inr if day == today else (fx_by_date or {}).get(day.isoformat(), usd_inr)
         new = not MORNING.exists()
         with open(MORNING, "a", newline="") as f:
             w = csv.DictWriter(f, fieldnames=MORNING_FIELDS)
@@ -168,7 +189,7 @@ def record_mornings(points, usd_inr, landed, now=None):
                 w.writeheader()
             w.writerow({"date": day.isoformat(),
                         "price_at_utc": dt.datetime.fromtimestamp(p[0], dt.timezone.utc).isoformat(timespec="seconds"),
-                        "usd_oz": p[1], "usd_inr": usd_inr, "r24_ex_gst_1g": round(landed(p[1], usd_inr), 2)})
+                        "usd_oz": p[1], "usd_inr": fx, "r24_ex_gst_1g": round(landed(p[1], fx), 2)})
         written.append(day.isoformat())
     return written
 
@@ -207,10 +228,14 @@ def premium(reports, rate24_by_date=None, before=None, city=CITY, state=CITY_STA
     own = margins(lambda r: r["city"] == city)
     days = sorted({r["date"] for _, r in own})[-MARGIN_WINDOW_DAYS:]
     own = [(m, r) for m, r in own if r["date"] in days]
-    if own:
+    # a city's own margin needs a few days of its own (one day's reading can be off by 0.2%);
+    # until then: the margin seen elsewhere plus the city's usual gap to it
+    def own_margin():
         n = len(own)
         return statistics.median(m for m, _ in own), f"from {n} {city} board-rate report{'s' if n > 1 else ''}"
-    for pick in (lambda r: r["state"] == state, lambda r: True):
+    if len(days) >= MIN_OWN_DAYS:
+        return own_margin()
+    for pick in (lambda r: r["state"] == state and r["city"] != city, lambda r: r["city"] != city):
         other = margins(pick)
         if not other:
             continue
@@ -229,17 +254,37 @@ def premium(reports, rate24_by_date=None, before=None, city=CITY, state=CITY_STA
             p = (1 + p) * (1 + g) - 1
             basis += f", plus {city}'s usual {g * 100:+.1f}% vs {', '.join(places)}"
         return p, basis
-    return None
+    return own_margin() if own else None
 
 
-def premiums(reports, rate24_by_date=None, mornings=None):
-    """{city: {premium, basis}} for every place, from all reports to date."""
+def premiums(reports, rate24_by_date=None, mornings=None, before=None):
+    """{city: {premium, basis}} for every place, from reports before `before` (the day the page is
+    for), so today's estimate stays fixed once today's real rate is read."""
     out = {}
     for city, state, label in PLACES:
-        pb = premium(reports, city=city, state=state, mornings=mornings)
+        pb = premium(reports, before=before, city=city, state=state, mornings=mornings)
         if pb:
             out[city] = {"premium": round(pb[0], 5), "basis": pb[1], "label": label, "state": state}
     return out
+
+
+def published_by_day(days=10):
+    """{city: {date: 22K}} from the shops' own published rates (latest reading per day; Lalithaa
+    for Tirupati, GRT for Chennai, else Khazana / Lalithaa TN)."""
+    pref = {"lalithaa-ap": 0, "grtjewels.com": 1, "khazanajewellery.com": 2, "lalithaa-tn": 3}
+    out = {}
+    for o in sorted(read_observed(), key=lambda o: (-pref.get(o["source"], 9), o["read_at_utc"])):
+        if o["karat"] == "22k":
+            out.setdefault(o["city"], {})[o["date"]] = float(o["board_rate_1g_ex_gst"])
+    return {c: dict(sorted(v.items())[-days:]) for c, v in out.items()}
+
+
+def board_karats(r24, prem, prefix="", suffix=""):
+    """Board rates the way GRT sets them (checked on every reading 10-24 Dec 2026): 22K first, in
+    steps of Rs 5; then 24K = 22K / 0.916 and 18K = 22K x 0.75 / 0.916, to the rupee."""
+    k22 = round(r24 * PURITY["22k"] * (1 + prem) / 5) * 5
+    return {f"{prefix}22k{suffix}": k22, f"{prefix}24k{suffix}": round(k22 / 0.916),
+            f"{prefix}18k{suffix}": round(k22 * 0.75 / 0.916)}
 
 
 def append_estimates(base_date, rate24_by_date, run_at, reports=None, mornings=None):
@@ -259,7 +304,7 @@ def append_estimates(base_date, rate24_by_date, run_at, reports=None, mornings=N
         p, basis = pb
         r24 = mornings.get(base_date) or rate24_by_date[base_date]
         row = {"date": base_date, "run_at_utc": run_at, "city": city, "premium_pct": round(p * 100, 3),
-               "basis": basis, **{f"est_{k}_1g_ex_gst": round(r24 * PURITY[k] * (1 + p), 2) for k in PURITY}}
+               "basis": basis, **board_karats(r24, p, prefix="est_", suffix="_1g_ex_gst")}
         new = not LOG.exists()
         with open(LOG, "a", newline="") as f:
             w = csv.DictWriter(f, fieldnames=LOG_FIELDS)
@@ -356,16 +401,22 @@ RANGE_LOG = ROOT / "data" / "board_range_log.csv"
 RANGE_FIELDS = ["run_at_utc", "target_date", "trading_hours", "frac", "r24_now_1g", "lo24_1g", "hi24_1g"]
 TRADING_HOURS_PER_DAY = 23.0
 MIN_FRAC, MAX_FRAC = 0.25, 2.0
-RANGE_ALERT_MIN_RUNS, RANGE_ALERT_SHARE = 20, 0.30
+RANGE_ALERT_MIN_RUNS, RANGE_ALERT_MIN_DAYS, RANGE_ALERT_SHARE = 20, 10, 0.30
 
 
 def gold_trading(t):
-    """Is the world gold market (COMEX/Globex hours) open at UTC datetime t? Closed Friday
-    22:00 UTC to Sunday 23:00 UTC, and 22:00-23:00 UTC on weekdays."""
+    """Is the world gold market (COMEX/Globex hours) open at UTC datetime t? Closed Friday close
+    to Sunday open and for the daily hour's break (22:00-23:00 UTC in winter, 21:00-22:00 UTC while
+    the US is on summer time, about mid-March to early November), and on Christmas Day and New
+    Year's Day. Early closes and other holidays are not modelled (that only widens the range)."""
     wd, h = t.weekday(), t.hour
-    if wd == 5 or (wd == 4 and h >= 22) or (wd == 6 and h < 23):
+    summer = (3, 10) <= (t.month, t.day) and (t.month, t.day) < (11, 3)
+    brk = 21 if summer else 22
+    if (t.month, t.day) in ((12, 25), (1, 1)):
         return False
-    return h != 22
+    if wd == 5 or (wd == 4 and h >= brk) or (wd == 6 and h < brk + 1):
+        return False
+    return h != brk
 
 
 def next_board_target(now):
@@ -427,7 +478,8 @@ def range_scorecard(mornings=None, last_days=14):
 
 
 def range_checks(score):
-    if score["runs"] >= RANGE_ALERT_MIN_RUNS and score["share"] < RANGE_ALERT_SHARE:
+    if (score["runs"] >= RANGE_ALERT_MIN_RUNS and score["days"] >= RANGE_ALERT_MIN_DAYS
+            and score["share"] < RANGE_ALERT_SHARE):
         return [f"Tomorrow's board range held the 09:30 IST rate on only {score['inside']} of {score['runs']} "
                 f"runs over {score['days']} days (should be about half): the time-scaled range is too narrow."]
     return []

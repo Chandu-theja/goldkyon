@@ -5,6 +5,38 @@ not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md)
 
 ## 2026-12-24
 
+### Changed: the page shows the rate the jewellers actually published
+Reviewed by five agents (build reliability, accuracy, sources and terms, live-page QA, code review).
+- **Published rate replaces the estimate as soon as it is out** (about 09:40 IST). New `api/board.js`
+  reads Lalithaa Jewellery's per-state rate (with the time it was set: Andhra Pradesh for Tirupati,
+  Tamil Nadu for Chennai), GRT and Khazana, cached 5 min at the CDN. The box says "published",
+  names the jeweller and the time, lists the other shops' figures, and shows how far our 09:30
+  estimate was. GRT's page has no date, so it is trusted only once it agrees with Lalithaa's dated
+  rate, or after 13:00 IST. Terms checked 24 Dec: shops named in plain text, no logos or links
+  where their terms object; Kalyan and Jos Alukkas excluded (their terms forbid it).
+- **24K and 18K the way GRT sets them**: 22K in Rs 5 steps, then 24K = 22K/0.916 and 18K =
+  22K x 0.75/0.916 to the rupee (held on every GRT reading 10-24 Dec). Before, each karat was rounded
+  separately, so 24K/18K could never match.
+- **Today's board uses the recorded 09:30 rate** (`board_mornings`, same rupee rate it was
+  calibrated with), not the rupee rate at the moment the page is viewed (moved 22K by up to Rs 40).
+- The margin for the page is built from reports before today, so today's estimate no longer shifts
+  once today's real rate is read.
+- **Tirupati**: Lalithaa's Andhra Pradesh rate is read every run (it equalled Chennai's on 24 Dec).
+  A city needs 5 days of its own readings before its own margin is used; until then Chennai's margin
+  plus the measured gap. (Before, one 10 Dec report put Tirupati 0.3% above Chennai.)
+- Self-check fixes: a shop page that hasn't switched yet (same figure as yesterday, no date) is not
+  recorded as today's until it changes or 13:00 IST; implausible readings (more than 8% from our rate)
+  are ignored; back-filled 09:30 rates use the previous day's official rupee rate instead of the
+  current run's; the 09:30 estimate is logged only between 09:30 and 10:30 IST; a 09:30 price more
+  than 15 min stale while the market was open is not used; Christmas/New Year market closures and
+  US summer-time break hours in the range sizing; range alert needs 10+ days.
+- Pipeline: checkout `main` and rebase on a rejected push (a queued run no longer loses its rows);
+  commit message uses the IST date; the Vercel timer now errors when GH_DISPATCH_TOKEN is missing.
+- Page: count-up can no longer overwrite a live value; `/api/live` upstream calls time out at 8 s.
+- Tested on 16-24 Dec (accuracy agent): 09:30 IST confirmed as the set time; exact matching before
+  publication is not reachable from market data (GRT's margin moves 1.4-1.9% day to day); realistic
+  estimate error is Rs 5-15. Hence the published rate wherever it exists.
+
 ### Fixed: a source being briefly down no longer fails the build or emails the owner
 - Failures so far were all one source at a time: FRED 403 (19-21 Dec) and xaus.com history 503
   (24 Dec 10:14 UTC). Every failure sent two emails (GitHub's failure notice and an issue comment).

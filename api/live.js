@@ -5,7 +5,7 @@
 const BASE = "https://xaus.com/api/v1";
 const UA = { headers: { "User-Agent": "GoldKyon-live/0.2" } };
 
-const get = (path) => fetch(`${BASE}/${path}`, UA).then((r) => {
+const get = (path) => fetch(`${BASE}/${path}`, { ...UA, signal: AbortSignal.timeout(8000) }).then((r) => {
   if (!r.ok) throw new Error(`xaus ${r.status}`);
   return r.json();
 });

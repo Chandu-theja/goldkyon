@@ -67,3 +67,39 @@ class TestSelfCheck(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SourcesAndRounding(unittest.TestCase):
+    def test_grt_style_rounding(self):
+        from goldkyon import board
+        # 24 Dec 2026, as GRT published: 22K 11640, 24K 12707, 18K 9531
+        k = board.board_karats(11640 / 0.916, 0)
+        self.assertEqual((k["22k"], k["24k"], k["18k"]), (11640, 12707, 9531))
+
+    def test_undated_page_not_taken_before_it_changes(self):
+        import datetime as dt, tempfile
+        from pathlib import Path
+        from unittest import mock
+        from goldkyon import board
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(board, "OBSERVED", Path(tmp) / "o.csv"):
+            mornings = {"2026-12-23": 12400.0, "2026-12-24": 12400.0}
+            board.observe({"grtjewels.com": {"22k": 11560.0}}, dt.datetime(2026, 12, 23, 5, 0, tzinfo=dt.timezone.utc), 12400, mornings)
+            # 24 Dec 10:30 IST: GRT still shows 11560 -> not recorded yet
+            rows = board.observe({"grtjewels.com": {"22k": 11560.0}}, dt.datetime(2026, 12, 24, 5, 0, tzinfo=dt.timezone.utc), 12400, mornings)
+            self.assertEqual(rows, [])
+            # a dated source is taken at once
+            rows = board.observe({"lalithaa-ap": {"22k": 11640.0}}, dt.datetime(2026, 12, 24, 5, 0, tzinfo=dt.timezone.utc), 12400, mornings)
+            self.assertEqual([(r["city"], r["kind"]) for r in rows], [("Tirupati", "morning")])
+            # GRT changes -> recorded as today's morning rate
+            rows = board.observe({"grtjewels.com": {"22k": 11640.0}}, dt.datetime(2026, 12, 24, 5, 30, tzinfo=dt.timezone.utc), 12400, mornings)
+            self.assertEqual(rows[0]["kind"], "morning")
+
+    def test_lalithaa_only_todays_rate(self):
+        import datetime as dt, json
+        from unittest import mock
+        from goldkyon.collectors import shopboards
+        body = json.dumps({"data": {"prices": {"gold_22kt": {"price": 11640.0, "rate_datetime": "2026-12-24T09:41:00"},
+                                               "gold_24kt": {"price": 12707.0, "rate_datetime": "2026-12-24T09:41:00"}}}}).encode()
+        with mock.patch.object(shopboards, "fetch", return_value=body):
+            self.assertEqual(shopboards.lalithaa("AP", dt.datetime(2026, 12, 24, 5, tzinfo=dt.timezone.utc)), {"22k": 11640.0, "24k": 12707.0})
+            self.assertEqual(shopboards.lalithaa("AP", dt.datetime(2026, 12, 25, 3, tzinfo=dt.timezone.utc)), {})

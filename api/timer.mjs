@@ -8,10 +8,8 @@ const URL = "https://api.github.com/repos/Chandu-theja/goldkyon/actions/workflow
 
 export const POST = handleSchedule(async (meta) => {
   const token = process.env.GH_DISPATCH_TOKEN;
-  if (!token) {
-    console.log("GH_DISPATCH_TOKEN not set: nothing to do");
-    return;
-  }
+  // fail loudly (an error in the Vercel schedule history) instead of silently doing nothing
+  if (!token) throw new Error("GH_DISPATCH_TOKEN is not set in Vercel: the pipeline timer cannot start runs");
   const slot = meta.name === "pipeline-evening" ? "evening" : "intraday";
   const r = await fetch(URL, {
     method: "POST",

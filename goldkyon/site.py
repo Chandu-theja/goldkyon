@@ -163,6 +163,7 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .hero .hk{font-weight:600;opacity:.9}.hero .hv{font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:4px 0}
 .hero .hv .u{font-size:16px;font-weight:500;opacity:.85}.hero .hs{font-size:15px;font-variant-numeric:tabular-nums}
 .hero .est{font-size:12px;font-weight:600;background:rgba(255,255,255,.18);border-radius:10px;padding:1px 8px;margin-left:4px;vertical-align:2px}
+.hero .est.pub{background:#fff;color:#7a1f1f}
 .hero .bchg{font-size:15px;font-weight:600;letter-spacing:0;margin-left:6px}.hero .bchg.up,.hero .bchg.down{color:#fff}
 .hero.alt{background:linear-gradient(135deg,#3b3326,#6f5a35)}.hero .tm{margin-top:6px}.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
 .fc .wide{margin-top:6px}
@@ -214,8 +215,9 @@ const nextBoardDay=d=>{d=addDay(d,1);return dow(d)===0?addDay(d,1):d};
 const $=s=>document.querySelectorAll(s);
 // Same as board.range_frac: gold trading hours left until the next board setting (09:30 IST on the
 // next board day), as a share of a 23-hour trading day, kept between 0.25 and 2.
-const goldOpen=ms=>{const t=new Date(ms),wd=t.getUTCDay(),h=t.getUTCHours();
- if(wd===6||(wd===5&&h>=22)||(wd===0&&h<23))return false;return h!==22};
+const goldOpen=ms=>{const t=new Date(ms),wd=t.getUTCDay(),h=t.getUTCHours(),md=(t.getUTCMonth()+1)*100+t.getUTCDate();
+ const brk=(md>=310&&md<1103)?21:22;if(md===1225||md===101)return false;
+ if(wd===6||(wd===5&&h>=brk)||(wd===0&&h<brk+1))return false;return h!==brk};
 function rangeFrac(now){const td=ist(now).toISOString().slice(0,10);
  const nd=nextBoardDay(dow(td)===0?addDay(td,-1):td),end=Date.parse(nd+'T04:00:00Z');
  let hrs=0;for(let t=now;t<end;t+=900000){if(goldOpen(t))hrs+=0.25}
@@ -228,22 +230,50 @@ function setBoth(e,ex,f){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textCont
 // else (older than the 48 h of recordings) the last daily close before that day
 function setPrice(day,r){const t=Date.parse(day+'T04:00:00Z')/1000,pts=r.points||[];
  let best=null;for(const p of pts){if(p[0]<=t+300)best=p}
+ // a recording gap: no price within 15 min of 09:30 although the market was open -> don't guess
+ if(best&&t-best[0]>900&&goldOpen(t*1000))best=null;
  if(best&&pts.length&&pts[0][0]<=t)return best[1];
  let c=null;for(const x of (r.closes||[])){if(x[0]<day)c=x[1]}return c}
+// our 24K market rate (before GST, per gram) at 09:30 IST on `day`: the recorded one when the
+// pipeline has it (same rupee rate it was calibrated with), else from the 5-minute prices
+const r24At=(day,r)=>{if(g.mornings&&g.mornings[day])return g.mornings[day];
+ if(!(r.points&&r.points.length))return null;const p=setPrice(day,r);return p?L24(p,r.usd_inr):null};
+// board rates the way GRT sets them: 22K in Rs 5 steps, 24K = 22K/0.916, 18K = 22K x 0.75/0.916
+const kar=k22=>({'22k':k22,'24k':Math.round(k22/0.916),'18k':Math.round(k22*0.75/0.916)});
+let pub=null; // /api/board: the rates the jewellers have published
+// the published rate for place c on board day `day`, or null while it isn't out
+function pubFor(c,day,now){if(!pub)return null;
+ const p=ist(now),today=p.toISOString().slice(0,10),mins=p.getUTCHours()*60+p.getUTCMinutes();
+ const lal=c==='Tirupati'?pub.lalithaa_ap:pub.lalithaa_tn,lalOk=!!(lal&&lal.set_ist&&lal.set_ist.slice(0,10)===day);
+ const st=c==='Tirupati'?'Andhra Pradesh':'Tamil Nadu';
+ if(c==='Chennai'&&pub.grt&&pub.grt['22k']&&day===today&&mins>=570&&((lalOk&&pub.grt['22k']===lal['22k'])||mins>=780)){
+  // GRT's page has no date: trusted once it agrees with Lalithaa's dated rate, or after 1 PM
+  const k=Object.assign(kar(pub.grt['22k']),pub.grt);
+  return {k,src:'GRT Jewellers',when:lalOk?lal.set_ist.slice(11,16):null,
+   also:(pub.khazana?'Khazana ₹'+pub.khazana['22k'].toLocaleString('en-IN'):'')+(lalOk?(pub.khazana?' · ':'')+'Lalithaa ₹'+lal['22k'].toLocaleString('en-IN'):'')}}
+ if(lalOk){const k=kar(lal['22k']);if(lal['24k'])k['24k']=lal['24k'];
+  return {k,src:'Lalithaa Jewellery ('+st+')',when:lal.set_ist.slice(11,16),noK18:true,
+   also:c==='Chennai'&&pub.grt&&pub.grt['22k']===lal['22k']?'GRT ₹'+lal['22k'].toLocaleString('en-IN'):''}}
+ return null}
+const t12=hm=>{let [h,m]=hm.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
 function boards(r,L,now){
  const p=ist(now),today=p.toISOString().slice(0,10),mins=p.getUTCHours()*60+p.getUTCMinutes();
  let day=today,note;
  if(dow(today)===0){day=addDay(today,-1);note='Sunday: shops keep Saturday’s rate (set 9:30 AM, '+dstr(day)+').'}
  else if(mins<570){day=prevBoardDay(today);note='Today’s rate is set around 9:30 AM. Showing the rate set '+dstr(day)+'.'}
- else note='Rate set at 9:30 AM today from that morning’s gold price; it holds for the day, like the shop boards.'+(mins<615?' Shops usually post it by about 10 AM, so until then their boards may still show yesterday’s.':'');
- const pd=setPrice(day,r),py=setPrice(prevBoardDay(day),r);if(!pd)return;
- const Lb=L24(pd,r.usd_inr),Ly=py?L24(py,r.usd_inr):null;
- for(const c in g.prem){const m=1+g.prem[c];
-  $('[data-bp="'+c+'"]').forEach(e=>{e.textContent=inr(r5(Lb*P[e.dataset.bk]*m))});
-  $('[data-bchg="'+c+'"]').forEach(e=>{if(!Ly){e.textContent='';return}
-   const ch=r5(Lb*.916*m)-r5(Ly*.916*m);e.textContent=(ch>0?'▲ ':ch<0?'▼ ':'')+sg(ch)+' vs '+dstr(prevBoardDay(day));
+ else note='Estimated from the gold price at 9:30 AM, when the rate is set; shops usually publish it by about 9:45 AM, and the published rate replaces this as soon as it is out.';
+ const pd=r24At(day,r),pdy=r24At(prevBoardDay(day),r);
+ for(const c in g.prem){const m=1+g.prem[c],P_=pubFor(c,day,now),est=pd?kar(r5(pd*.916*m)):null;
+  const k=P_?P_.k:est;if(!k)continue;
+  $('[data-bp="'+c+'"]').forEach(e=>{const v=k[e.dataset.bk]||kar(k['22k'])[e.dataset.bk];e.textContent=inr(v)});
+  $('[data-bstate="'+c+'"]').forEach(e=>{e.textContent=P_?'published':'estimated';e.classList.toggle('pub',!!P_)});
+  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*m):null,prev=P_&&prevPub?prevPub:prevEst;
+  $('[data-bchg="'+c+'"]').forEach(e=>{if(!prev){e.textContent='';return}
+   const ch=k['22k']-prev;e.textContent=(ch>0?'▲ ':ch<0?'▼ ':'')+sg(ch)+' vs '+dstr(prevBoardDay(day));
    e.className='bchg '+(ch>0?'up':ch<0?'down':'')});
-  let n=note;if(mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
+  let n=note;
+  if(P_){n='Published by '+P_.src+(P_.when?' at '+t12(P_.when):'')+(day!==today?' on '+dstr(day):' today')+'.'+(P_.also?' Also published: '+P_.also+'.':'')+(est?' Our 9:30 AM estimate was '+inr(est['22k'])+' ('+sg(est['22k']-k['22k'])+').':'')+(P_.noK18?' 18K worked out from 22K the way shops do.':'')}
+  if(mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
   $('[data-bset="'+c+'"]').forEach(e=>{e.textContent=n});
   const rr=rng(now);
   $('[data-blo="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[0]*.916*m)});
@@ -308,7 +338,9 @@ function market(r,L,now){const same=ist(now).toISOString().slice(0,10)===g.base_
  if(!same&&r.prev_close){const lbl='since previous close ('+dstr(r.prev_close.date)+')';
   $('.vsl').forEach(e=>{e.textContent=lbl});const w=document.getElementById('whyl');if(w)w.textContent=lbl}
  const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(Date.parse(r.as_of))+' IST'}
-async function tick(){let r;try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
+async function tick(){let r;
+ try{const b=await fetch('/api/board');if(b.ok)pub=await b.json()}catch(e){}
+ try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
  if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
  const L=L24(r.usd_oz,r.usd_inr),now=Date.now();
  if(!(Math.abs(L/g.L0-1)<0.25))return;
@@ -393,10 +425,10 @@ MOTION_JS = r"""
       var txt = e.textContent, m = txt.match(/^(\D*)([\d,]+)(.*)$/);
       if (!m) return;
       var end = +m[2].replace(/,/g, ""); if (!end) return;
-      var o = { v: end * 0.82 }, last = null;
+      var o = { v: end * 0.82 }, last = txt; // any write by the live script, even before the first frame, stops this
       g.to(o, { v: end, duration: 1.4, delay: delay || 0, ease: "power2.out",
         onUpdate: function () {
-          if (last !== null && e.textContent !== last) { this.kill(); return; }
+          if (e.textContent !== last) { this.kill(); return; }
           last = m[1] + Math.round(o.v).toLocaleString("en-IN") + m[3]; e.textContent = last;
         },
         onComplete: function () { if (e.textContent === last) e.textContent = txt; } });
@@ -526,17 +558,19 @@ def board_box(d, city, state, label, main):
     r, fc = d["rates"], d["forecast"]
     prem, basis = cp
     r24 = (d.get("board_mornings") or {}).get(d["base_date"]) or r["24k"]["ex_gst_1g"]
-    est = {k: r5(r24 * PURITY[k] * (1 + prem)) for k, _, _ in KARATS}
+    est = board.board_karats(r24, prem)
+    known = ((d.get("board_published") or {}).get(city) or {}).get(d["base_date"])
+    shown = board.board_karats(known / 0.916, 0) if known else est
     lo, hi = (v * 0.916 * (1 + prem) for v in tm_range24(d))
     tmr = day(fc["target_date"], "%a %-d %b")
     c = esc(city)
-    others = " · ".join(f'{name} <b><span data-bp="{c}" data-bk="{k}">{inr(est[k])}</span></b>'
+    others = " · ".join(f'{name} <b><span data-bp="{c}" data-bk="{k}">{inr(shown[k])}</span></b>'
                         for k, name, _ in KARATS if k != "22k")
     title = f"22K board rate in {CITY} today" if main else f"22K board rate today: {esc(label)}"
     ask = (f' Seen a {esc(city)} board rate? <a href="{REPORT_URL}">Report it</a> and this gets more accurate.'
            if main else "")
-    html_ = f"""<div class="{'hero' if main else 'hero alt'}"><div class="hk">{title} <span class="est">estimated</span></div>
-<div class="hv"><span data-bp="{c}" data-bk="22k">{inr(est['22k'])}</span><span class="u"> per gram</span> <span class="bchg" data-bchg="{c}"></span></div>
+    html_ = f"""<div class="{'hero' if main else 'hero alt'}"><div class="hk">{title} <span class="est{' pub' if known else ''}" data-bstate="{c}">{'published' if known else 'estimated'}</span></div>
+<div class="hv"><span data-bp="{c}" data-bk="22k">{inr(shown['22k'])}</span><span class="u"> per gram</span> <span class="bchg" data-bchg="{c}"></span></div>
 <div class="hs">Before GST and making charges. {others}.</div>
 <div class="hs bset" data-bset="{c}">Rate set at 9:30 AM from that morning's gold price; it holds for the day, like the shop boards.</div>
 <div class="hs tm"><span class="tmrl">Tomorrow ({tmr})</span>, 22K most likely: <b><span data-blo="{c}">{inr(lo)}</span> – <span data-bhi="{c}">{inr(hi)}</span></b></div>
@@ -660,7 +694,8 @@ We do not predict up or down: in the same test no model beat simply guessing, so
           "rupee": mv["from_rupee"] / 10, "dutychg": mv["from_duty"] / 10,
           "prem": {c: v["premium"] for c, v in (d.get("board_premiums") or {}).items()},
           "rlo": fc["likely_low"]["24k"]["ex_gst_1g"] / _L0[0], "rhi": fc["likely_high"]["24k"]["ex_gst_1g"] / _L0[0],
-          "sig": lp.get("sigma"), "zq50": lp.get("zq50"), "shift": lp.get("target_shift", 1)}
+          "sig": lp.get("sigma"), "zq50": lp.get("zq50"), "shift": lp.get("target_shift", 1),
+          "mornings": d.get("board_mornings") or {}, "pub": d.get("board_published") or {}}
     body += f"<script>window.GK={json.dumps(gk)};</script>"
     _L0[0] = None
     return page("Gold rate in Tirupati today: 22K, 24K, 18K per gram | GoldKyon", body, "/")
