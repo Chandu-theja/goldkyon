@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-24T17:17:28+00:00",
+ "generated_at_utc": "2026-12-24T18:42:31+00:00",
  "base_date": "2026-12-24",
  "rates": {
   "24k": {
@@ -142,7 +142,7 @@
    }
   },
   "sigma_pct": 1.462,
-  "logged": false
+  "logged": true
  },
  "drivers": [
   {
@@ -228,8 +228,8 @@
   "move22_within10_share": 0.038
  },
  "scorecard": {
-  "scored": 6,
-  "inside": 6,
+  "scored": 7,
+  "inside": 7,
   "entries": [
    {
     "target_date": "2026-12-16",
@@ -290,9 +290,19 @@
     "likely_low": 122860.99,
     "likely_high": 125110.97,
     "inside_likely": true
+   },
+   {
+    "target_date": "2026-12-24",
+    "low": 121126.04,
+    "high": 125871.72,
+    "actual": 125085.38,
+    "inside": true,
+    "likely_low": 122479.45,
+    "likely_high": 124659.87,
+    "inside_likely": false
    }
   ],
-  "scored_likely": 6,
+  "scored_likely": 7,
   "inside_likely": 6
  },
  "board_scorecards": {
