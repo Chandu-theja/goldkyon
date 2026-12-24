@@ -111,7 +111,7 @@ function boards(r,L,now){
   const k=P_?P_.k:est;if(!k)continue;
   $('[data-bp="'+c+'"]').forEach(e=>{const v=k[e.dataset.bk]||kar(k['22k'])[e.dataset.bk];e.textContent=inr(v)});
   $('[data-bstate="'+c+'"]').forEach(e=>{e.textContent=P_?'published':'estimated';e.classList.toggle('pub',!!P_)});
-  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*m):null,prev=P_&&prevPub?prevPub:prevEst;
+  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*m):null,prev=P_?(prevPub||null):prevEst; // never published vs estimated
   $('[data-bchg="'+c+'"]').forEach(e=>{if(!prev){e.textContent='';return}
    const ch=k['22k']-prev;e.textContent=(ch>0?'▲ ':ch<0?'▼ ':'')+sg(ch)+' vs '+dstr(prevBoardDay(day));
    e.className='bchg '+(ch>0?'up':ch<0?'down':'')});
