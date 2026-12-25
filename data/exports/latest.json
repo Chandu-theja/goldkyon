@@ -1,7 +1,45 @@
 {
- "generated_at_utc": "2026-12-24T18:42:31+00:00",
- "base_date": "2026-12-24",
+ "generated_at_utc": "2026-12-25T10:25:41+00:00",
+ "base_date": "2026-12-25",
  "rates": {
+  "24k": {
+   "ex_gst_1g": 12521.65,
+   "with_gst_1g": 12897.3,
+   "ex_gst_10g": 125216.47,
+   "with_gst_10g": 128972.96
+  },
+  "22k": {
+   "ex_gst_1g": 11469.83,
+   "with_gst_1g": 11813.92,
+   "ex_gst_10g": 114698.29,
+   "with_gst_10g": 118139.24
+  },
+  "18k": {
+   "ex_gst_1g": 9391.24,
+   "with_gst_1g": 9672.97,
+   "ex_gst_10g": 93912.35,
+   "with_gst_10g": 96729.72
+  }
+ },
+ "inputs": {
+  "usd_inr": 92.9547,
+  "fx_source": "xaus live (xaus.com)",
+  "duty_pct": 15.0,
+  "duty_basis": "CBIC tariff value",
+  "tariff_usd_10g": 1185.0
+ },
+ "move": {
+  "date": "2026-12-25",
+  "change_24k_10g": 131.06,
+  "from_world_gold": 43.9,
+  "from_rupee": 87.16,
+  "from_duty": 0.0,
+  "basis": "published",
+  "compared_to": "2026-12-24",
+  "rupee_effect_since": "2026-12-24",
+  "rupee_effect_is_one_day": true
+ },
+ "previous_rates": {
   "24k": {
    "ex_gst_1g": 12508.54,
    "with_gst_1g": 12883.79,
@@ -21,128 +59,90 @@
    "with_gst_10g": 96628.46
   }
  },
- "inputs": {
-  "usd_inr": 92.89,
-  "fx_source": "ECB reference",
-  "duty_pct": 15.0,
-  "duty_basis": "CBIC tariff value",
-  "tariff_usd_10g": 1185.0
- },
- "move": {
-  "date": "2026-12-24",
-  "change_24k_10g": 1674.83,
-  "from_world_gold": 1620.96,
-  "from_rupee": 53.86,
-  "from_duty": 0.0,
-  "basis": "published",
-  "compared_to": "2026-12-23",
-  "rupee_effect_since": "2026-12-23",
-  "rupee_effect_is_one_day": true
- },
- "previous_rates": {
-  "24k": {
-   "ex_gst_1g": 12341.06,
-   "with_gst_1g": 12711.29,
-   "ex_gst_10g": 123410.55,
-   "with_gst_10g": 127112.87
-  },
-  "22k": {
-   "ex_gst_1g": 11304.41,
-   "with_gst_1g": 11643.54,
-   "ex_gst_10g": 113044.06,
-   "with_gst_10g": 116435.39
-  },
-  "18k": {
-   "ex_gst_1g": 9255.79,
-   "with_gst_1g": 9533.46,
-   "ex_gst_10g": 92557.91,
-   "with_gst_10g": 95334.65
-  }
- },
  "forecast": {
-  "target_date": "2026-12-25",
+  "target_date": "2026-12-28",
   "low": {
    "24k": {
-    "ex_gst_1g": 12282.45,
-    "with_gst_1g": 12650.92,
-    "ex_gst_10g": 122824.47,
-    "with_gst_10g": 126509.2
+    "ex_gst_1g": 12301.81,
+    "with_gst_1g": 12670.86,
+    "ex_gst_10g": 123018.07,
+    "with_gst_10g": 126708.61
    },
    "22k": {
-    "ex_gst_1g": 11250.72,
-    "with_gst_1g": 11588.24,
-    "ex_gst_10g": 112507.21,
-    "with_gst_10g": 115882.43
+    "ex_gst_1g": 11268.46,
+    "with_gst_1g": 11606.51,
+    "ex_gst_10g": 112684.55,
+    "with_gst_10g": 116065.09
    },
    "18k": {
-    "ex_gst_1g": 9211.84,
-    "with_gst_1g": 9488.19,
-    "ex_gst_10g": 92118.35,
-    "with_gst_10g": 94881.9
+    "ex_gst_1g": 9226.36,
+    "with_gst_1g": 9503.15,
+    "ex_gst_10g": 92263.55,
+    "with_gst_10g": 95031.46
    }
   },
   "high": {
    "24k": {
-    "ex_gst_1g": 12751.97,
-    "with_gst_1g": 13134.53,
-    "ex_gst_10g": 127519.68,
-    "with_gst_10g": 131345.27
+    "ex_gst_1g": 12758.08,
+    "with_gst_1g": 13140.83,
+    "ex_gst_10g": 127580.84,
+    "with_gst_10g": 131408.26
    },
    "22k": {
-    "ex_gst_1g": 11680.8,
-    "with_gst_1g": 12031.23,
-    "ex_gst_10g": 116808.02,
-    "with_gst_10g": 120312.26
+    "ex_gst_1g": 11686.4,
+    "with_gst_1g": 12037.0,
+    "ex_gst_10g": 116864.05,
+    "with_gst_10g": 120369.97
    },
    "18k": {
-    "ex_gst_1g": 9563.98,
-    "with_gst_1g": 9850.89,
-    "ex_gst_10g": 95639.76,
-    "with_gst_10g": 98508.95
+    "ex_gst_1g": 9568.56,
+    "with_gst_1g": 9855.62,
+    "ex_gst_10g": 95685.63,
+    "with_gst_10g": 98556.2
    }
   },
   "likely_low": {
    "24k": {
-    "ex_gst_1g": 12416.41,
-    "with_gst_1g": 12788.91,
-    "ex_gst_10g": 124164.14,
-    "with_gst_10g": 127889.07
+    "ex_gst_1g": 12432.19,
+    "with_gst_1g": 12805.15,
+    "ex_gst_10g": 124321.86,
+    "with_gst_10g": 128051.51
    },
    "22k": {
-    "ex_gst_1g": 11373.44,
-    "with_gst_1g": 11714.64,
-    "ex_gst_10g": 113734.35,
-    "with_gst_10g": 117146.38
+    "ex_gst_1g": 11387.88,
+    "with_gst_1g": 11729.52,
+    "ex_gst_10g": 113878.82,
+    "with_gst_10g": 117295.19
    },
    "18k": {
-    "ex_gst_1g": 9312.31,
-    "with_gst_1g": 9591.68,
-    "ex_gst_10g": 93123.11,
-    "with_gst_10g": 95916.8
+    "ex_gst_1g": 9324.14,
+    "with_gst_1g": 9603.86,
+    "ex_gst_10g": 93241.39,
+    "with_gst_10g": 96038.63
    }
   },
   "likely_high": {
    "24k": {
-    "ex_gst_1g": 12632.12,
-    "with_gst_1g": 13011.09,
-    "ex_gst_10g": 126321.23,
-    "with_gst_10g": 130110.86
+    "ex_gst_1g": 12641.7,
+    "with_gst_1g": 13020.95,
+    "ex_gst_10g": 126416.97,
+    "with_gst_10g": 130209.48
    },
    "22k": {
-    "ex_gst_1g": 11571.02,
-    "with_gst_1g": 11918.15,
-    "ex_gst_10g": 115710.24,
-    "with_gst_10g": 119181.55
+    "ex_gst_1g": 11579.79,
+    "with_gst_1g": 11927.19,
+    "ex_gst_10g": 115797.94,
+    "with_gst_10g": 119271.88
    },
    "18k": {
-    "ex_gst_1g": 9474.09,
-    "with_gst_1g": 9758.31,
-    "ex_gst_10g": 94740.92,
-    "with_gst_10g": 97583.15
+    "ex_gst_1g": 9481.27,
+    "with_gst_1g": 9765.71,
+    "ex_gst_10g": 94812.73,
+    "with_gst_10g": 97657.11
    }
   },
-  "sigma_pct": 1.462,
-  "logged": true
+  "sigma_pct": 1.421,
+  "logged": false
  },
  "drivers": [
   {
@@ -168,9 +168,9 @@
   {
    "key": "T10YIE",
    "label": "US inflation expectations",
-   "as_of": "2026-12-23",
+   "as_of": "2026-12-24",
    "level": 2.17,
-   "change_7d": 0.08,
+   "change_7d": 0.04,
    "unit": "pts",
    "push": 1,
    "why": "People buy gold to protect savings when they expect prices to rise."
@@ -207,25 +207,25 @@
   }
  ],
  "backtest": {
-  "test_days": 732,
+  "test_days": 733,
   "test_from": "2024-01-29",
-  "test_to": "2026-12-23",
+  "test_to": "2026-12-24",
   "share_up_days": 0.557,
-  "accuracy_model": 0.515,
+  "accuracy_model": 0.516,
   "accuracy_always_up": 0.557,
   "accuracy_std_error": 0.018,
-  "brier_model": 0.2523,
+  "brier_model": 0.2522,
   "brier_base_rate": 0.248,
-  "logloss_model": 0.6981,
-  "logloss_base_rate": 0.6891,
-  "band80_coverage_empirical": 0.803,
-  "band80_coverage_normal": 0.792,
-  "inr_band80_days": 743,
-  "inr_band80_coverage": 0.822,
-  "inr_band50_coverage": 0.515,
+  "logloss_model": 0.6979,
+  "logloss_base_rate": 0.6892,
+  "band80_coverage_empirical": 0.804,
+  "band80_coverage_normal": 0.793,
+  "inr_band80_days": 744,
+  "inr_band80_coverage": 0.823,
+  "inr_band50_coverage": 0.516,
   "move22_days": 260,
   "move22_median_1g": 128,
-  "move22_within10_share": 0.038
+  "move22_within10_share": 0.042
  },
  "scorecard": {
   "scored": 7,
@@ -307,10 +307,10 @@
  },
  "board_scorecards": {
   "Tirupati": {
-   "scored": 1,
-   "within": 0,
+   "scored": 2,
+   "within": 1,
    "within_inr": 30,
-   "median_abs_diff": 50,
+   "median_abs_diff": 28,
    "entries": [
     {
      "date": "2026-12-24",
@@ -319,14 +319,22 @@
      "board": 11640,
      "diff": 50,
      "source": "Lalithaa Jewellery (Andhra Pradesh) published rate, lalithaa-ap"
+    },
+    {
+     "date": "2026-12-25",
+     "karat": "22k",
+     "estimate": 11670,
+     "board": 11665,
+     "diff": 5,
+     "source": "lalithaa-ap"
     }
    ]
   },
   "Chennai": {
-   "scored": 6,
-   "within": 5,
+   "scored": 7,
+   "within": 6,
    "within_inr": 30,
-   "median_abs_diff": 15,
+   "median_abs_diff": 10,
    "entries": [
     {
      "date": "2026-12-16",
@@ -375,26 +383,34 @@
      "board": 11640,
      "diff": 20,
      "source": "grtjewels.com, khazanajewellery.com, lalithaa-tn"
+    },
+    {
+     "date": "2026-12-25",
+     "karat": "22k",
+     "estimate": 11670,
+     "board": 11665,
+     "diff": 5,
+     "source": "grtjewels.com, khazanajewellery.com, lalithaa-tn"
     }
    ]
   }
  },
  "board_range_score": {
-  "runs": 0,
-  "inside": 0,
-  "days": 0,
-  "share": null
+  "runs": 5,
+  "inside": 5,
+  "days": 1,
+  "share": 1.0
  },
  "board_premiums": {
   "Tirupati": {
-   "premium": 0.02043,
-   "basis": "margin from 25 Chennai reports, plus Tirupati's usual +0.3% vs Chennai",
+   "premium": 0.0175,
+   "basis": "margin from 31 Chennai reports, plus Tirupati's usual +0.0% vs Chennai",
    "label": "Tirupati jewellers",
    "state": "Andhra Pradesh"
   },
   "Chennai": {
-   "premium": 0.01768,
-   "basis": "from 25 Chennai board-rate reports",
+   "premium": 0.0175,
+   "basis": "from 31 Chennai board-rate reports",
    "label": "GRT & Khazana (Chennai)",
    "state": "Tamil Nadu"
   }
@@ -408,43 +424,41 @@
    "2026-12-21": 11645.0,
    "2026-12-22": 11540.0,
    "2026-12-23": 11560.0,
-   "2026-12-24": 11640.0
+   "2026-12-24": 11640.0,
+   "2026-12-25": 11665.0
   },
   "Tirupati": {
-   "2026-12-24": 11640.0
+   "2026-12-24": 11640.0,
+   "2026-12-25": 11665.0
   }
  },
  "board_mornings": {
-  "2026-12-16": 12563.97,
   "2026-12-17": 12549.79,
   "2026-12-18": 12568.8,
   "2026-12-21": 12504.34,
   "2026-12-22": 12391.82,
   "2026-12-23": 12383.17,
-  "2026-12-24": 12506.91
+  "2026-12-24": 12506.91,
+  "2026-12-25": 12521.64
  },
  "live_params": {
   "duty_pct": 15.0,
   "tariff_usd_10g": 1185.0,
-  "usd_inr": 92.89,
-  "usd_oz": 3635.52,
-  "sigma": 0.014623928213428802,
+  "usd_inr": 92.9547,
+  "usd_oz": 3636.99,
+  "sigma": 0.01420534783133083,
   "zq80": [
-   -1.247291020193785,
-   1.3179856438059072
+   -1.2468888270258436,
+   1.3168582934755402
   ],
   "zq50": [
-   -0.5054820548631236,
-   0.6722905018490866
+   -0.5047346807890594,
+   0.6717157465525818
   ],
-  "target_shift": 1.0,
-  "base_date": "2026-12-24"
+  "target_shift": 0.9999997604149039,
+  "base_date": "2026-12-25"
  },
  "history": [
-  {
-   "date": "2025-12-23",
-   "k24_with_gst_1g": 14182.2
-  },
   {
    "date": "2025-12-24",
    "k24_with_gst_1g": 14195.2
@@ -1455,7 +1469,11 @@
   },
   {
    "date": "2026-12-24",
-   "k24_with_gst_1g": 12883.79
+   "k24_with_gst_1g": 12888.32
+  },
+  {
+   "date": "2026-12-25",
+   "k24_with_gst_1g": 12897.3
   }
  ],
  "duty_changes": [
