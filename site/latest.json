@@ -1,147 +1,147 @@
 {
- "generated_at_utc": "2026-12-26T10:40:29+00:00",
- "base_date": "2026-12-25",
+ "generated_at_utc": "2026-12-26T16:20:51+00:00",
+ "base_date": "2026-12-24",
  "rates": {
   "24k": {
-   "ex_gst_1g": 12520.54,
-   "with_gst_1g": 12896.16,
-   "ex_gst_10g": 125205.4,
-   "with_gst_10g": 128961.56
+   "ex_gst_1g": 12512.93,
+   "with_gst_1g": 12888.32,
+   "ex_gst_10g": 125129.28,
+   "with_gst_10g": 128883.16
   },
   "22k": {
-   "ex_gst_1g": 11468.81,
-   "with_gst_1g": 11812.88,
-   "ex_gst_10g": 114688.15,
-   "with_gst_10g": 118128.79
+   "ex_gst_1g": 11461.84,
+   "with_gst_1g": 11805.7,
+   "ex_gst_10g": 114618.42,
+   "with_gst_10g": 118056.97
   },
   "18k": {
-   "ex_gst_1g": 9390.4,
-   "with_gst_1g": 9672.12,
-   "ex_gst_10g": 93904.05,
-   "with_gst_10g": 96721.17
+   "ex_gst_1g": 9384.7,
+   "with_gst_1g": 9666.24,
+   "ex_gst_10g": 93846.96,
+   "with_gst_10g": 96662.37
   }
  },
  "inputs": {
-  "usd_inr": 92.9465,
-  "fx_source": "xaus live (xaus.com)",
+  "usd_inr": 92.89,
+  "fx_source": "ECB reference",
   "duty_pct": 15.0,
   "duty_basis": "CBIC tariff value",
   "tariff_usd_10g": 1185.0
  },
  "move": {
-  "date": "2026-12-25",
-  "change_24k_10g": 120.01,
-  "from_world_gold": 43.9,
-  "from_rupee": 76.11,
+  "date": "2026-12-24",
+  "change_24k_10g": 1718.73,
+  "from_world_gold": 1664.84,
+  "from_rupee": 53.88,
   "from_duty": 0.0,
   "basis": "published",
-  "compared_to": "2026-12-24",
-  "rupee_effect_since": "2026-12-24",
+  "compared_to": "2026-12-23",
+  "rupee_effect_since": "2026-12-23",
   "rupee_effect_is_one_day": true
  },
  "previous_rates": {
   "24k": {
-   "ex_gst_1g": 12508.54,
-   "with_gst_1g": 12883.79,
-   "ex_gst_10g": 125085.38,
-   "with_gst_10g": 128837.94
+   "ex_gst_1g": 12341.06,
+   "with_gst_1g": 12711.29,
+   "ex_gst_10g": 123410.55,
+   "with_gst_10g": 127112.87
   },
   "22k": {
-   "ex_gst_1g": 11457.82,
-   "with_gst_1g": 11801.56,
-   "ex_gst_10g": 114578.21,
-   "with_gst_10g": 118015.55
+   "ex_gst_1g": 11304.41,
+   "with_gst_1g": 11643.54,
+   "ex_gst_10g": 113044.06,
+   "with_gst_10g": 116435.39
   },
   "18k": {
-   "ex_gst_1g": 9381.4,
-   "with_gst_1g": 9662.85,
-   "ex_gst_10g": 93814.04,
-   "with_gst_10g": 96628.46
+   "ex_gst_1g": 9255.79,
+   "with_gst_1g": 9533.46,
+   "ex_gst_10g": 92557.91,
+   "with_gst_10g": 95334.65
   }
  },
  "forecast": {
-  "target_date": "2026-12-28",
+  "target_date": "2026-12-25",
   "low": {
    "24k": {
-    "ex_gst_1g": 12300.72,
-    "with_gst_1g": 12669.74,
-    "ex_gst_10g": 123007.22,
-    "with_gst_10g": 126697.43
+    "ex_gst_1g": 12286.69,
+    "with_gst_1g": 12655.29,
+    "ex_gst_10g": 122866.86,
+    "with_gst_10g": 126552.86
    },
    "22k": {
-    "ex_gst_1g": 11267.46,
-    "with_gst_1g": 11605.48,
-    "ex_gst_10g": 112674.61,
-    "with_gst_10g": 116054.85
+    "ex_gst_1g": 11254.6,
+    "with_gst_1g": 11592.24,
+    "ex_gst_10g": 112546.04,
+    "with_gst_10g": 115922.42
    },
    "18k": {
-    "ex_gst_1g": 9225.54,
-    "with_gst_1g": 9502.31,
-    "ex_gst_10g": 92255.41,
-    "with_gst_10g": 95023.07
+    "ex_gst_1g": 9215.01,
+    "with_gst_1g": 9491.46,
+    "ex_gst_10g": 92150.14,
+    "with_gst_10g": 94914.65
    }
   },
   "high": {
    "24k": {
-    "ex_gst_1g": 12756.96,
-    "with_gst_1g": 13139.67,
-    "ex_gst_10g": 127569.58,
-    "with_gst_10g": 131396.67
+    "ex_gst_1g": 12756.52,
+    "with_gst_1g": 13139.22,
+    "ex_gst_10g": 127565.22,
+    "with_gst_10g": 131392.17
    },
    "22k": {
-    "ex_gst_1g": 11685.37,
-    "with_gst_1g": 12035.93,
-    "ex_gst_10g": 116853.74,
-    "with_gst_10g": 120359.35
+    "ex_gst_1g": 11684.97,
+    "with_gst_1g": 12035.52,
+    "ex_gst_10g": 116849.74,
+    "with_gst_10g": 120355.23
    },
    "18k": {
-    "ex_gst_1g": 9567.72,
-    "with_gst_1g": 9854.75,
-    "ex_gst_10g": 95677.18,
-    "with_gst_10g": 98547.5
+    "ex_gst_1g": 9567.39,
+    "with_gst_1g": 9854.41,
+    "ex_gst_10g": 95673.91,
+    "with_gst_10g": 98544.13
    }
   },
   "likely_low": {
    "24k": {
-    "ex_gst_1g": 12431.09,
-    "with_gst_1g": 12804.02,
-    "ex_gst_10g": 124310.89,
-    "with_gst_10g": 128040.21
+    "ex_gst_1g": 12420.74,
+    "with_gst_1g": 12793.36,
+    "ex_gst_10g": 124207.42,
+    "with_gst_10g": 127933.65
    },
    "22k": {
-    "ex_gst_1g": 11386.88,
-    "with_gst_1g": 11728.48,
-    "ex_gst_10g": 113868.77,
-    "with_gst_10g": 117284.84
+    "ex_gst_1g": 11377.4,
+    "with_gst_1g": 11718.72,
+    "ex_gst_10g": 113774.0,
+    "with_gst_10g": 117187.22
    },
    "18k": {
-    "ex_gst_1g": 9323.32,
-    "with_gst_1g": 9603.02,
-    "ex_gst_10g": 93233.16,
-    "with_gst_10g": 96030.16
+    "ex_gst_1g": 9315.56,
+    "with_gst_1g": 9595.02,
+    "ex_gst_10g": 93155.57,
+    "with_gst_10g": 95950.24
    }
   },
   "likely_high": {
    "24k": {
-    "ex_gst_1g": 12640.58,
-    "with_gst_1g": 13019.8,
-    "ex_gst_10g": 126405.81,
-    "with_gst_10g": 130197.99
+    "ex_gst_1g": 12636.6,
+    "with_gst_1g": 13015.69,
+    "ex_gst_10g": 126365.96,
+    "with_gst_10g": 130156.93
    },
    "22k": {
-    "ex_gst_1g": 11578.77,
-    "with_gst_1g": 11926.14,
-    "ex_gst_10g": 115787.72,
-    "with_gst_10g": 119261.36
+    "ex_gst_1g": 11575.12,
+    "with_gst_1g": 11922.38,
+    "ex_gst_10g": 115751.22,
+    "with_gst_10g": 119223.75
    },
    "18k": {
-    "ex_gst_1g": 9480.44,
-    "with_gst_1g": 9764.85,
-    "ex_gst_10g": 94804.36,
-    "with_gst_10g": 97648.49
+    "ex_gst_1g": 9477.45,
+    "with_gst_1g": 9761.77,
+    "ex_gst_10g": 94774.47,
+    "with_gst_10g": 97617.7
    }
   },
-  "sigma_pct": 1.421,
+  "sigma_pct": 1.463,
   "logged": false
  },
  "drivers": [
@@ -207,25 +207,25 @@
   }
  ],
  "backtest": {
-  "test_days": 733,
+  "test_days": 732,
   "test_from": "2024-01-29",
-  "test_to": "2026-12-24",
+  "test_to": "2026-12-23",
   "share_up_days": 0.557,
-  "accuracy_model": 0.516,
+  "accuracy_model": 0.515,
   "accuracy_always_up": 0.557,
   "accuracy_std_error": 0.018,
-  "brier_model": 0.2522,
+  "brier_model": 0.2523,
   "brier_base_rate": 0.248,
-  "logloss_model": 0.6979,
-  "logloss_base_rate": 0.6892,
-  "band80_coverage_empirical": 0.804,
-  "band80_coverage_normal": 0.793,
-  "inr_band80_days": 744,
-  "inr_band80_coverage": 0.823,
-  "inr_band50_coverage": 0.516,
+  "logloss_model": 0.6981,
+  "logloss_base_rate": 0.6891,
+  "band80_coverage_empirical": 0.803,
+  "band80_coverage_normal": 0.792,
+  "inr_band80_days": 743,
+  "inr_band80_coverage": 0.822,
+  "inr_band50_coverage": 0.515,
   "move22_days": 260,
   "move22_median_1g": 128,
-  "move22_within10_share": 0.042
+  "move22_within10_share": 0.038
  },
  "scorecard": {
   "scored": 8,
@@ -421,14 +421,14 @@
  },
  "board_premiums": {
   "Tirupati": {
-   "premium": 0.0175,
-   "basis": "margin from 31 Chennai reports, plus Tirupati's usual +0.0% vs Chennai",
+   "premium": 0.02043,
+   "basis": "margin from 25 Chennai reports, plus Tirupati's usual +0.3% vs Chennai",
    "label": "Tirupati jewellers",
    "state": "Andhra Pradesh"
   },
   "Chennai": {
-   "premium": 0.0175,
-   "basis": "from 31 Chennai board-rate reports",
+   "premium": 0.01768,
+   "basis": "from 25 Chennai board-rate reports",
    "label": "GRT & Khazana (Chennai)",
    "state": "Tamil Nadu"
   }
@@ -463,21 +463,25 @@
  "live_params": {
   "duty_pct": 15.0,
   "tariff_usd_10g": 1185.0,
-  "usd_inr": 92.9465,
+  "usd_inr": 92.89,
   "usd_oz": 3636.99,
-  "sigma": 0.014205347742079984,
+  "sigma": 0.014628598564754394,
   "zq80": [
-   -1.2468888270258436,
-   1.3168582934755402
+   -1.247291020193785,
+   1.3179856438059072
   ],
   "zq50": [
-   -0.5047346807890594,
-   0.6717157465525818
+   -0.5054820548631236,
+   0.6722905018490866
   ],
-  "target_shift": 0.9999999201312404,
-  "base_date": "2026-12-25"
+  "target_shift": 1.0,
+  "base_date": "2026-12-24"
  },
  "history": [
+  {
+   "date": "2025-12-23",
+   "k24_with_gst_1g": 14182.2
+  },
   {
    "date": "2025-12-24",
    "k24_with_gst_1g": 14195.2
@@ -1489,10 +1493,6 @@
   {
    "date": "2026-12-24",
    "k24_with_gst_1g": 12888.32
-  },
-  {
-   "date": "2026-12-25",
-   "k24_with_gst_1g": 12896.16
   }
  ],
  "duty_changes": [
