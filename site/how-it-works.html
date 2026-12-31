@@ -212,6 +212,19 @@ async function tick(){let r=null;
  if(l&&l.usd_oz>0&&l.usd_inr>0&&l.as_of&&Math.abs(L24(l.usd_oz,l.usd_inr)/g.L0-1)<0.25)r=l;
  const L=r?L24(r.usd_oz,r.usd_inr):null,now=Date.now();
  for(const f of [()=>boards(r,L,now)].concat(r?[()=>box(r,L),()=>market(r,L,now)]:[])){try{f()}catch(e){console.error(e)}}calc()}
+// 12-month chart: the day and price under the cursor, finger or arrow keys
+(()=>{const box=document.getElementById('chart'),c=window.GKC;if(!box||!c)return;
+ const svg=box.querySelector('svg'),p=document.getElementById('chp'),tip=document.getElementById('chtip'),n=c.pts.length;let at=n-1;
+ const show=i=>{at=Math.max(0,Math.min(n-1,i));const [d,v]=c.pts[at],s=svg.getBoundingClientRect(),k=s.width/c.w;
+  const x=c.L+(c.w-c.L-c.R)*at/n,y=c.T+c.H*(1-(v-c.min)/(c.max-c.min));
+  p.style.display='';p.children[0].setAttribute('x1',x);p.children[0].setAttribute('x2',x);p.children[1].setAttribute('cx',x);p.children[1].setAttribute('cy',y);
+  tip.hidden=false;tip.innerHTML='<b>'+dstr(d,true)+'</b><br>24K '+inr(v)+' per gram<br>22K '+inr(v*.916)+' per gram';
+  const w=tip.offsetWidth,px=x*k;tip.style.left=Math.max(0,Math.min(s.width-w,px+(px>s.width/2?-w-12:12)))+'px'};
+ const hide=()=>{p.style.display='none';tip.hidden=true};
+ const move=e=>{const s=svg.getBoundingClientRect(),k=s.width/c.w;show(Math.round(((e.clientX-s.left)/k-c.L)/(c.w-c.L-c.R)*n))};
+ box.addEventListener('pointermove',move);box.addEventListener('pointerdown',move);
+ box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});box.addEventListener('blur',hide);
+ box.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();show(tip.hidden?n-1:at+s)}})})();
 // Jewellery cost: GST is 3% of gold + making together (GST Council FAQ on gems and jewellery, Q7)
 const cost=(rate,w,mk,mode)=>{const gold=rate*w,m=mode==='pct'?gold*mk/100:mk*w;return {gold,m,tax:(gold+m)*.03,tot:(gold+m)*1.03}};
 function calc(){const id=x=>document.getElementById(x);if(!id('calc'))return;

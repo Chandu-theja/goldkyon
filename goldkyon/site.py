@@ -114,8 +114,12 @@ def price_chart(d, w=760, h=260):
                  f'<line x1="{xt - 6:.1f}" x2="{xt + 6:.1f}" y1="{y(lo_f):.1f}" y2="{y(lo_f):.1f}" class="whisker"/>'
                  f'<circle cx="{x(n - 1):.1f}" cy="{y(vals[-1]):.1f}" r="3.5" class="dot"/>'
                  f'<text x="{xt + 10:.1f}" y="{y((hi_f + lo_f) / 2) + 4:.1f}" class="axis">next day</text>')
-    parts.append("</svg>")
-    return "".join(parts)
+    # the point under the finger or cursor: moved by the page script (chartHover)
+    parts.append(f'<g id="chp" style="display:none"><line y1="{T}" y2="{h - B}" class="hair"/><circle r="5" class="dot"/></g></svg>')
+    data = {"w": w, "L": L, "R": R, "T": T, "H": h - T - B, "min": round(vmin, 2), "max": round(vmax, 2),
+            "pts": [[p["date"], round(p["k24_with_gst_1g"])] for p in hist]}
+    return (f'<div class="cwrap" id="chart" tabindex="0" aria-label="Price history: use the left and right arrow keys to read each day">'
+            f'{"".join(parts)}<div id="chtip" role="status" hidden></div></div><script>window.GKC={json.dumps(data)};</script>')
 
 
 # ------------------------------------------------------------------ page parts
@@ -185,7 +189,8 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .drv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .drv .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .drv .tag{font-size:13px;font-weight:600;white-space:nowrap}.drv p{margin:6px 0 0;font-size:14px;color:var(--muted)}
-.chart{width:100%;height:auto}.chart .grid{stroke:var(--line)}.chart .axis{fill:var(--muted);font-size:11px}
+.cwrap{position:relative;touch-action:pan-y;cursor:crosshair}.chart{width:100%;height:auto;display:block}.chart .hair{stroke:var(--muted);stroke-dasharray:3 3}
+#chtip{position:absolute;top:0;padding:8px 10px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;line-height:1.45;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}.chart .grid{stroke:var(--line)}.chart .axis{fill:var(--muted);font-size:11px}
 .chart .line{fill:none;stroke:var(--gold);stroke-width:2}.chart .dot{fill:var(--gold)}
 .chart .whisker{stroke:var(--ink);stroke-width:2}.chart .event{stroke:#c9c2b4;stroke-dasharray:3 3}.chart .eventlabel{fill:var(--muted);font-size:10px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
@@ -376,6 +381,19 @@ async function tick(){let r=null;
  if(l&&l.usd_oz>0&&l.usd_inr>0&&l.as_of&&Math.abs(L24(l.usd_oz,l.usd_inr)/g.L0-1)<0.25)r=l;
  const L=r?L24(r.usd_oz,r.usd_inr):null,now=Date.now();
  for(const f of [()=>boards(r,L,now)].concat(r?[()=>box(r,L),()=>market(r,L,now)]:[])){try{f()}catch(e){console.error(e)}}calc()}
+// 12-month chart: the day and price under the cursor, finger or arrow keys
+(()=>{const box=document.getElementById('chart'),c=window.GKC;if(!box||!c)return;
+ const svg=box.querySelector('svg'),p=document.getElementById('chp'),tip=document.getElementById('chtip'),n=c.pts.length;let at=n-1;
+ const show=i=>{at=Math.max(0,Math.min(n-1,i));const [d,v]=c.pts[at],s=svg.getBoundingClientRect(),k=s.width/c.w;
+  const x=c.L+(c.w-c.L-c.R)*at/n,y=c.T+c.H*(1-(v-c.min)/(c.max-c.min));
+  p.style.display='';p.children[0].setAttribute('x1',x);p.children[0].setAttribute('x2',x);p.children[1].setAttribute('cx',x);p.children[1].setAttribute('cy',y);
+  tip.hidden=false;tip.innerHTML='<b>'+dstr(d,true)+'</b><br>24K '+inr(v)+' per gram<br>22K '+inr(v*.916)+' per gram';
+  const w=tip.offsetWidth,px=x*k;tip.style.left=Math.max(0,Math.min(s.width-w,px+(px>s.width/2?-w-12:12)))+'px'};
+ const hide=()=>{p.style.display='none';tip.hidden=true};
+ const move=e=>{const s=svg.getBoundingClientRect(),k=s.width/c.w;show(Math.round(((e.clientX-s.left)/k-c.L)/(c.w-c.L-c.R)*n))};
+ box.addEventListener('pointermove',move);box.addEventListener('pointerdown',move);
+ box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});box.addEventListener('blur',hide);
+ box.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();show(tip.hidden?n-1:at+s)}})})();
 // Jewellery cost: GST is 3% of gold + making together (GST Council FAQ on gems and jewellery, Q7)
 const cost=(rate,w,mk,mode)=>{const gold=rate*w,m=mode==='pct'?gold*mk/100:mk*w;return {gold,m,tax:(gold+m)*.03,tot:(gold+m)*1.03}};
 function calc(){const id=x=>document.getElementById(x);if(!id('calc'))return;
@@ -763,7 +781,7 @@ Shop boards (GRT, Khazana and others) show this plus their margin{margin_txt}: t
 <p class="note">Each factor's usual effect on gold, not a guarantee: these relationships hold over months and often break on any single day.</p>
 
 <h2>Last 12 months</h2>
-<div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">24K per gram with GST. The bar at the right is the next day's range for that market rate.</p></div>
+<div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">Move your cursor or finger over the graph to see each day's price. The line is the 24K market rate per gram with 3% GST, before the shop's margin. The bar at the right is the next day's range for that market rate.</p></div>
 """
     lp = d.get("live_params") or {}
     gk = {"L0": _L0[0], "base_date": d["base_date"], "duty": lp.get("duty_pct", inputs["duty_pct"]),

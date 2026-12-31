@@ -63,7 +63,8 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .drv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .drv .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .drv .tag{font-size:13px;font-weight:600;white-space:nowrap}.drv p{margin:6px 0 0;font-size:14px;color:var(--muted)}
-.chart{width:100%;height:auto}.chart .grid{stroke:var(--line)}.chart .axis{fill:var(--muted);font-size:11px}
+.cwrap{position:relative;touch-action:pan-y;cursor:crosshair}.chart{width:100%;height:auto;display:block}.chart .hair{stroke:var(--muted);stroke-dasharray:3 3}
+#chtip{position:absolute;top:0;padding:8px 10px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;line-height:1.45;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}.chart .grid{stroke:var(--line)}.chart .axis{fill:var(--muted);font-size:11px}
 .chart .line{fill:none;stroke:var(--gold);stroke-width:2}.chart .dot{fill:var(--gold)}
 .chart .whisker{stroke:var(--ink);stroke-width:2}.chart .event{stroke:#c9c2b4;stroke-dasharray:3 3}.chart .eventlabel{fill:var(--muted);font-size:10px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
