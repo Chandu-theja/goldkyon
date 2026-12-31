@@ -7,6 +7,7 @@ No frameworks, no CDN, no tracking. Charts are inline SVG drawn here.
 """
 import csv
 import datetime as dt
+import hashlib
 import html
 import json
 from pathlib import Path
@@ -119,7 +120,7 @@ def price_chart(d, w=760, h=260):
     data = {"w": w, "L": L, "R": R, "T": T, "H": h - T - B, "min": round(vmin, 2), "max": round(vmax, 2),
             "pts": [[p["date"], round(p["k24_with_gst_1g"])] for p in hist]}
     return (f'<div class="cwrap" id="chart" tabindex="0" aria-label="Price history: use the left and right arrow keys to read each day">'
-            f'{"".join(parts)}<div id="chtip" role="status" hidden></div></div><script>window.GKC={json.dumps(data)};</script>')
+            f'<div id="chtip" role="status" hidden></div>{"".join(parts)}</div><script>window.GKC={json.dumps(data)};</script>')
 
 
 # ------------------------------------------------------------------ page parts
@@ -197,7 +198,8 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 footer{margin:48px auto 40px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
 /* phones: the shop rate comes first, the live world-price box after it */
 @media(max-width:720px){main{display:flex;flex-direction:column}main>*{order:3;min-width:0}.top{display:contents}.top>div{order:0}main>.hero{order:1}.live{order:2;margin:10px 0 0}}
-@media(max-width:640px){.hero .hv .bchg{display:block;margin:0;line-height:1.5}.cin{grid-template-columns:1fr 1fr}.cin label:last-child{grid-column:1/-1}.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
+/* phones: the reading sits above the graph, not on top of it */
+@media(max-width:640px){#chtip{position:static;padding:0 0 8px;background:none;color:var(--ink);font-size:15px;white-space:normal}.hero .hv .bchg{display:block;margin:0;line-height:1.5}.cin{grid-template-columns:1fr 1fr}.cin label:last-child{grid-column:1/-1}.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
 """
 
 JS = r"""
@@ -389,11 +391,12 @@ async function tick(){let r=null;
   p.style.display='';p.children[0].setAttribute('x1',x);p.children[0].setAttribute('x2',x);p.children[1].setAttribute('cx',x);p.children[1].setAttribute('cy',y);
   tip.hidden=false;tip.innerHTML='<b>'+dstr(d,true)+'</b><br>24K '+inr(v)+' per gram<br>22K '+inr(v*.916)+' per gram';
   const w=tip.offsetWidth,px=x*k;tip.style.left=Math.max(0,Math.min(s.width-w,px+(px>s.width/2?-w-12:12)))+'px'};
- const hide=()=>{p.style.display='none';tip.hidden=true};
+ const phone=matchMedia('(max-width:640px)'),hide=()=>{if(phone.matches)return;p.style.display='none';tip.hidden=true};
  const move=e=>{const s=svg.getBoundingClientRect(),k=s.width/c.w;show(Math.round(((e.clientX-s.left)/k-c.L)/(c.w-c.L-c.R)*n))};
  box.addEventListener('pointermove',move);box.addEventListener('pointerdown',move);
  box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});box.addEventListener('blur',hide);
- box.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();show(tip.hidden?n-1:at+s)}})})();
+ box.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();show(tip.hidden?n-1:at+s)}});
+ if(phone.matches)show(n-1)})();
 // Jewellery cost: GST is 3% of gold + making together (GST Council FAQ on gems and jewellery, Q7)
 const cost=(rate,w,mk,mode)=>{const gold=rate*w,m=mode==='pct'?gold*mk/100:mk*w;return {gold,m,tax:(gold+m)*.03,tot:(gold+m)*1.03}};
 function calc(){const id=x=>document.getElementById(x);if(!id('calc'))return;
@@ -544,13 +547,18 @@ MOTION_JS = r"""
 """
 
 
+def ver(text):
+    """Short content hash for file links, so a changed style or script is never served from an old cache."""
+    return hashlib.sha1(text.encode()).hexdigest()[:8]
+
+
 def page(title, body, active):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if href == active else ""}>{label}</a>'
                   for href, label in (("/", "Today"), ("how-it-works.html", "How it works")))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="Today's gold rate in Tirupati for 22K, 24K and 18K per gram, why it moved, and tomorrow's likely range.">
-<link rel="stylesheet" href="vendor/lenis.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vendor/lenis.css"><link rel="stylesheet" href="style.css?v={ver(CSS)}">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin></head><body>
 <div id="bg" aria-hidden="true"></div>
 <header><a class="brand" href="/">Gold<span>Kyon</span></a><nav>{nav}</nav></header>
@@ -564,7 +572,7 @@ Open data: <a href="https://github.com/Chandu-theja/goldkyon">github.com/Chandu-
 <script defer src="vendor/SplitText.min.js"></script>
 <script defer src="vendor/DrawSVGPlugin.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js"></script>
-<script defer src="motion.js"></script></body></html>"""
+<script defer src="motion.js?v={ver(MOTION_JS)}"></script></body></html>"""
 
 
 def board_record(d, city, label):

@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How it works | GoldKyon</title><meta name="description" content="Today's gold rate in Tirupati for 22K, 24K and 18K per gram, why it moved, and tomorrow's likely range.">
-<link rel="stylesheet" href="vendor/lenis.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="vendor/lenis.css"><link rel="stylesheet" href="style.css?v=914542fc">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin></head><body>
 <div id="bg" aria-hidden="true"></div>
 <header><a class="brand" href="/">Gold<span>Kyon</span></a><nav><a href="/">Today</a><a href="how-it-works.html" aria-current=page>How it works</a></nav></header>
@@ -220,11 +220,12 @@ async function tick(){let r=null;
   p.style.display='';p.children[0].setAttribute('x1',x);p.children[0].setAttribute('x2',x);p.children[1].setAttribute('cx',x);p.children[1].setAttribute('cy',y);
   tip.hidden=false;tip.innerHTML='<b>'+dstr(d,true)+'</b><br>24K '+inr(v)+' per gram<br>22K '+inr(v*.916)+' per gram';
   const w=tip.offsetWidth,px=x*k;tip.style.left=Math.max(0,Math.min(s.width-w,px+(px>s.width/2?-w-12:12)))+'px'};
- const hide=()=>{p.style.display='none';tip.hidden=true};
+ const phone=matchMedia('(max-width:640px)'),hide=()=>{if(phone.matches)return;p.style.display='none';tip.hidden=true};
  const move=e=>{const s=svg.getBoundingClientRect(),k=s.width/c.w;show(Math.round(((e.clientX-s.left)/k-c.L)/(c.w-c.L-c.R)*n))};
  box.addEventListener('pointermove',move);box.addEventListener('pointerdown',move);
  box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});box.addEventListener('blur',hide);
- box.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();show(tip.hidden?n-1:at+s)}})})();
+ box.addEventListener('keydown',e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();show(tip.hidden?n-1:at+s)}});
+ if(phone.matches)show(n-1)})();
 // Jewellery cost: GST is 3% of gold + making together (GST Council FAQ on gems and jewellery, Q7)
 const cost=(rate,w,mk,mode)=>{const gold=rate*w,m=mode==='pct'?gold*mk/100:mk*w;return {gold,m,tax:(gold+m)*.03,tot:(gold+m)*1.03}};
 function calc(){const id=x=>document.getElementById(x);if(!id('calc'))return;
@@ -242,4 +243,4 @@ tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 <script defer src="vendor/SplitText.min.js"></script>
 <script defer src="vendor/DrawSVGPlugin.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js"></script>
-<script defer src="motion.js"></script></body></html>
+<script defer src="motion.js?v=2f9a0cee"></script></body></html>
