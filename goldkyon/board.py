@@ -54,7 +54,7 @@ def load_reports():
     if REPORTS.exists():
         with open(REPORTS) as f:
             out += list(csv.DictReader(f))
-    for o in read_observed():
+    for o in confirmed_observed():
         note = {"morning": "read automatically", "revised": "revised during the day (read automatically)",
                 "late": "read late on a day gold moved; may be revised (read automatically)"}[o["kind"]]
         out.append({"date": o["date"], "state": o["state"], "city": o["city"], "karat": o["karat"],
@@ -68,6 +68,30 @@ def read_observed():
         return []
     with open(OBSERVED) as f:
         return list(csv.DictReader(f))
+
+
+def confirmed_observed():
+    """Shop readings that are certainly the rate of the day they are filed under. GRT's and
+    Khazana's pages carry no date, so a page still showing the previous board day's 22K counts only
+    if a dated source (Lalithaa) had a rate that day; otherwise the shops may simply not have posted
+    (a holiday: 26 Dec 2026). The raw log keeps every reading."""
+    rows = read_observed()
+    dated = {o["date"] for o in rows if o["source"] not in UNDATED}
+    k22 = {}
+    for o in rows:
+        if o["karat"] == "22k" and o["kind"] != "unconfirmed":
+            k22.setdefault(o["source"], {}).setdefault(o["date"], []).append(float(o["board_rate_1g_ex_gst"]))
+    out = []
+    for o in rows:
+        if o["kind"] == "unconfirmed":
+            continue
+        if o["source"] in UNDATED and o["date"] not in dated:
+            days = k22.get(o["source"], {})
+            before = [d for d in days if d < o["date"]]
+            if before and set(days.get(o["date"], [])) == {days[max(before)][-1]}:
+                continue
+        out.append(o)
+    return out
 
 
 def board_day(now):
@@ -101,15 +125,27 @@ def observe(readings, now, r24_now, mornings=None):
     late_read = t.date().isoformat() != day or t.hour >= 14
     moved = (abs(r24_now / mornings[day] - 1) > 0.007) if day in mornings else True
     rows = []
+    # Lalithaa's reader returns a rate only when it is dated today
+    dated_today = any(s not in UNDATED for s in readings) or any(
+        o["date"] == day and o["source"] not in UNDATED for o in have)
     for source, rates in readings.items():
         city, state = SOURCE_CITY[source]
-        if source in UNDATED and t.date().isoformat() == day and t.hour < UNDATED_TRUST_FROM_IST_HOUR:
+        if source in UNDATED and t.date().isoformat() == day:
             before = [o for o in have if o["source"] == source and o["karat"] == "22k" and o["date"] < day]
-            if before and rates.get("22k") == float(before[-1]["board_rate_1g_ex_gst"]) and \
-                    not any(o["date"] == day and o["source"] == source for o in have):
-                continue  # looks like yesterday's page still up; wait for it to change (or 13:00)
+            if before and rates.get("22k") == float(before[-1]["board_rate_1g_ex_gst"]) and not dated_today and \
+                    not any(o["date"] == day and o["source"] == source and o["kind"] != "unconfirmed" for o in have):
+                # Yesterday's figure and nothing dated today: the page hasn't switched yet or, later
+                # in the day, the shops have not posted (a holiday). Noted once after 13:00 so the
+                # missed-day check knows the shops were read, but never used as today's rate.
+                if t.hour >= UNDATED_TRUST_FROM_IST_HOUR and not any(
+                        o["date"] == day and o["source"] == source for o in have):
+                    rows.append({"date": day, "read_at_utc": now.isoformat(timespec="seconds"), "source": source,
+                                 "city": city, "state": state, "karat": "22k",
+                                 "board_rate_1g_ex_gst": rates["22k"], "kind": "unconfirmed"})
+                continue
         for karat, rate in rates.items():
-            prior = [o for o in have if o["date"] == day and o["source"] == source and o["karat"] == karat]
+            prior = [o for o in have if o["date"] == day and o["source"] == source and o["karat"] == karat
+                     and o["kind"] != "unconfirmed"]
             if prior and float(prior[-1]["board_rate_1g_ex_gst"]) == rate:
                 continue
             kind = "revised" if prior else ("late" if late_read and moved else "morning")
@@ -273,7 +309,7 @@ def published_by_day(days=10):
     for Tirupati, GRT for Chennai, else Khazana / Lalithaa TN)."""
     pref = {"lalithaa-ap": 0, "grtjewels.com": 1, "khazanajewellery.com": 2, "lalithaa-tn": 3}
     out = {}
-    for o in sorted(read_observed(), key=lambda o: (-pref.get(o["source"], 9), o["read_at_utc"])):
+    for o in sorted(confirmed_observed(), key=lambda o: (-pref.get(o["source"], 9), o["read_at_utc"])):
         if o["karat"] == "22k":
             out.setdefault(o["city"], {})[o["date"]] = float(o["board_rate_1g_ex_gst"])
     return {c: dict(sorted(v.items())[-days:]) for c, v in out.items()}
@@ -381,7 +417,7 @@ def checks(now, readings, mornings=None, reports=None):
         out.append(f"No shop board reading for {prev}: no run read GRT/Khazana that day, so it can't be scored.")
     rs = {o["source"]: float(o["board_rate_1g_ex_gst"]) for o in read_observed()
           if o["date"] == board_day(now) and o["karat"] == "22k" and o["kind"] == "morning"}
-    if len(rs) == 2 and abs(rs["grtjewels.com"] - rs["khazanajewellery.com"]) > 15:
+    if {"grtjewels.com", "khazanajewellery.com"} <= set(rs) and abs(rs["grtjewels.com"] - rs["khazanajewellery.com"]) > 15:
         out.append(f"GRT and Khazana show different 22K rates today: {rs}.")
     return out
 

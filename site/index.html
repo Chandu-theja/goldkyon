@@ -130,24 +130,35 @@ function setPrice(day,r){const t=Date.parse(day+'T04:00:00Z')/1000,pts=r.points|
 // our 24K market rate (before GST, per gram) at 09:30 IST on `day`: the recorded one when the
 // pipeline has it (same rupee rate it was calibrated with), else from the 5-minute prices
 const r24At=(day,r)=>{if(g.mornings&&g.mornings[day])return g.mornings[day];
- if(!(r.points&&r.points.length))return null;const p=setPrice(day,r);return p?L24(p,r.usd_inr):null};
+ if(!r||!(r.points&&r.points.length))return null;const p=setPrice(day,r);return p?L24(p,r.usd_inr):null};
 // board rates the way GRT sets them: 22K in Rs 5 steps, 24K = 22K/0.916, 18K = 22K x 0.75/0.916
 const kar=k22=>({'22k':k22,'24k':Math.round(k22/0.916),'18k':Math.round(k22*0.75/0.916)});
 let pub=null; // /api/board: the rates the jewellers have published
-// the published rate for place c on board day `day`, or null while it isn't out
+// the published rate for place c on board day `day`, or null while it isn't out. Lalithaa's rate
+// carries its date. GRT's page has none, so it counts as today's only when it equals Lalithaa's
+// rate dated today, or has changed from the last rate the shops posted: an unchanged page may just
+// mean nobody has posted (a holiday).
+const lalFor=c=>pub&&(c==='Tirupati'?pub.lalithaa_ap:pub.lalithaa_tn);
 function pubFor(c,day,now){if(!pub)return null;
  const p=ist(now),today=p.toISOString().slice(0,10),mins=p.getUTCHours()*60+p.getUTCMinutes();
- const lal=c==='Tirupati'?pub.lalithaa_ap:pub.lalithaa_tn,lalOk=!!(lal&&lal.set_ist&&lal.set_ist.slice(0,10)===day);
- const st=c==='Tirupati'?'Andhra Pradesh':'Tamil Nadu';
- if(c==='Chennai'&&pub.grt&&pub.grt['22k']&&day===today&&mins>=570&&((lalOk&&pub.grt['22k']===lal['22k'])||mins>=780)){
-  // GRT's page has no date: trusted once it agrees with Lalithaa's dated rate, or after 1 PM
-  const k=Object.assign(kar(pub.grt['22k']),pub.grt);
-  return {k,src:'GRT Jewellers',when:lalOk?lal.set_ist.slice(11,16):null,
-   also:(pub.khazana?'Khazana ₹'+pub.khazana['22k'].toLocaleString('en-IN'):'')+(lalOk?(pub.khazana?' · ':'')+'Lalithaa ₹'+lal['22k'].toLocaleString('en-IN'):'')}}
+ const lal=lalFor(c),lalOk=!!(lal&&lal.set_ist&&lal.set_ist.slice(0,10)===day);
+ const st=c==='Tirupati'?'Andhra Pradesh':'Tamil Nadu',G=pub.grt&&pub.grt['22k'];
+ const known=(g.pub&&g.pub[c])||{},last=Object.keys(known).filter(d=>d<day).sort().pop();
+ const changed=mins>=615&&last&&G!==known[last]&&!!lal&&G!==lal['22k'];
+ if(c==='Chennai'&&G&&day===today&&mins>=570&&(lalOk?G===lal['22k']:changed)){
+  const k=Object.assign(kar(G),pub.grt);
+  return {k,src:'GRT Jewellers',when:null,
+   also:(pub.khazana?'Khazana ₹'+pub.khazana['22k'].toLocaleString('en-IN'):'')+(lalOk?(pub.khazana?' · ':'')+'Lalithaa ₹'+lal['22k'].toLocaleString('en-IN')+' (at '+t12(lal.set_ist.slice(11,16))+')':'')}}
  if(lalOk){const k=kar(lal['22k']);if(lal['24k'])k['24k']=lal['24k'];
   return {k,src:'Lalithaa Jewellery ('+st+')',when:lal.set_ist.slice(11,16),noK18:true,
-   also:c==='Chennai'&&pub.grt&&pub.grt['22k']===lal['22k']?'GRT ₹'+lal['22k'].toLocaleString('en-IN'):''}}
+   also:c==='Chennai'&&G===lal['22k']?'GRT ₹'+lal['22k'].toLocaleString('en-IN'):''}}
  return null}
+// The last rate the shops posted, when `day` has none: before 9:30 AM, from 1 PM on (nothing was
+// posted: usually a holiday) and on Sundays. Only from Lalithaa's own dated rate.
+function lastPosted(c,day,now){const p=ist(now),mins=p.getUTCHours()*60+p.getUTCMinutes(),lal=lalFor(c);
+ if(!lal||!lal.set_ist||!(lal.set_ist.slice(0,10)<day))return null;
+ if(!(mins<570||mins>=780||p.getUTCDay()===0))return null;
+ const k=kar(lal['22k']);if(lal['24k'])k['24k']=lal['24k'];return {k,on:lal.set_ist.slice(0,10)}}
 const t12=hm=>{let [h,m]=hm.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
 function boards(r,L,now){
  const p=ist(now),today=p.toISOString().slice(0,10),mins=p.getUTCHours()*60+p.getUTCMinutes();
@@ -157,22 +168,25 @@ function boards(r,L,now){
  else note='Estimated from the gold price at 9:30 AM, when the rate is set; shops usually publish it by about 9:45 AM, and the published rate replaces this as soon as it is out.';
  const pd=r24At(day,r),pdy=r24At(prevBoardDay(day),r);
  for(const c in g.prem){const m=1+g.prem[c],P_=pubFor(c,day,now),est=pd?kar(r5(pd*.916*m)):null;
-  const k=P_?P_.k:est;if(!k)continue;
+  const old=P_?null:lastPosted(c,day,now)||(est?null:(()=>{const q=(g.pub&&g.pub[c])||{},d=Object.keys(q).filter(x=>x<=day).sort().pop();return d?{k:kar(q[d]),on:d}:null})());
+  const k=P_?P_.k:old?old.k:est;if(!k)continue;
   $('[data-bp="'+c+'"]').forEach(e=>{const v=k[e.dataset.bk]||kar(k['22k'])[e.dataset.bk];e.textContent=inr(v)});
-  $('[data-bstate="'+c+'"]').forEach(e=>{e.textContent=P_?'published':'estimated';e.classList.toggle('pub',!!P_)});
-  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*m):null,prev=P_?(prevPub||null):prevEst; // never published vs estimated
+  $('[data-bstate="'+c+'"]').forEach(e=>{e.textContent=P_?'published':old?'last posted '+dstr(old.on):'estimated';e.classList.toggle('pub',!!P_)});
+  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*m):null,prev=P_?(prevPub||null):old?null:prevEst; // never published vs estimated
   $('[data-bchg="'+c+'"]').forEach(e=>{if(!prev){e.textContent='';return}
    const ch=k['22k']-prev;e.textContent=(ch>0?'▲ ':ch<0?'▼ ':'')+sg(ch)+' vs '+dstr(prevBoardDay(day));
    e.className='bchg '+(ch>0?'up':ch<0?'down':'')});
   let n=note;
   if(P_){n='Published by '+P_.src+(P_.when?' at '+t12(P_.when):'')+(day!==today?' on '+dstr(day):' today')+'.'+(P_.also?' Also published: '+P_.also+'.':'')+(est?' Our 9:30 AM estimate was '+inr(est['22k'])+' ('+sg(est['22k']-k['22k'])+').':'')+(P_.noK18?' 18K worked out from 22K the way shops do.':'')}
-  if(mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
+  else if(old)n=(mins>=780&&day===today?'No new rate seen today: shops often don’t post one on a holiday. ':mins>=570&&day===today?'Today’s rate is not out yet and the live gold price is unavailable. ':'')+'This is the last rate we have seen posted, on '+dstr(old.on)+'.'+(mins<570?' The next is set around 9:30 AM.':'');
+  if(L&&mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
   $('[data-bset="'+c+'"]').forEach(e=>{e.textContent=n});
+  if(!L)continue;
   const rr=rng(now);
   $('[data-blo="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[0]*.916*m)});
   $('[data-bhi="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[1]*.916*m)})}
  const nd=nextBoardDay(dow(today)===0?addDay(today,-1):today);
- $('.tmrl').forEach(e=>{e.textContent=e.textContent.replace(/\(.*\)/,'('+dstr(nd)+')')});
+ if(L)$('.tmrl').forEach(e=>{e.textContent=e.textContent.replace(/\(.*\)/,'('+dstr(nd)+')')});
  const pe=document.getElementById('pday');if(pe)pe.textContent=dstr(today,true)}
 function box(r,L){
  const t=Date.parse(r.last_trade||r.as_of),fresh=Date.now()-t<20*60000;
@@ -231,13 +245,15 @@ function market(r,L,now){const same=ist(now).toISOString().slice(0,10)===g.base_
  if(!same&&r.prev_close){const lbl='since previous close ('+dstr(r.prev_close.date)+')';
   $('.vsl').forEach(e=>{e.textContent=lbl});const w=document.getElementById('whyl');if(w)w.textContent=lbl}
  const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(Date.parse(r.as_of))+' IST'}
-async function tick(){let r;
- try{const b=await fetch('/api/board');if(b.ok)pub=await b.json()}catch(e){}
- try{r=await (await fetch('/api/live',{cache:'no-store'})).json()}catch(e){return}
- if(!r||!(r.usd_oz>0)||!(r.usd_inr>0)||!r.as_of)return;
- const L=L24(r.usd_oz,r.usd_inr),now=Date.now();
- if(!(Math.abs(L/g.L0-1)<0.25))return;
- for(const f of [()=>box(r,L),()=>boards(r,L,now),()=>market(r,L,now)]){try{f()}catch(e){console.error(e)}}}
+// The two feeds are independent: the shops' published rates show even when the live gold price is
+// down, and the other way round.
+async function tick(){let r=null;
+ const get=u=>fetch(u,{cache:'no-store'}).then(x=>x.ok?x.json():null).catch(()=>null);
+ const [b,l]=await Promise.all([get('/api/board'),get('/api/live')]);
+ if(b)pub=b;
+ if(l&&l.usd_oz>0&&l.usd_inr>0&&l.as_of&&Math.abs(L24(l.usd_oz,l.usd_inr)/g.L0-1)<0.25)r=l;
+ const L=r?L24(r.usd_oz,r.usd_inr):null,now=Date.now();
+ for(const f of [()=>boards(r,L,now)].concat(r?[()=>box(r,L),()=>market(r,L,now)]:[])){try{f()}catch(e){console.error(e)}}}
 tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 </script>
 <script defer src="vendor/gsap.min.js"></script>
