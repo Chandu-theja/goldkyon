@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-31T18:42:29+00:00",
+ "generated_at_utc": "2026-12-31T19:48:07+00:00",
  "base_date": "2026-12-31",
  "rates": {
   "24k": {
@@ -142,7 +142,7 @@
    }
   },
   "sigma_pct": 1.376,
-  "logged": false
+  "logged": true
  },
  "drivers": [
   {
