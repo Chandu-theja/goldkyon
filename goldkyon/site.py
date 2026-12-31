@@ -640,7 +640,7 @@ def calculator():
 <div class="cin"><label>Shop rate<select id="cp">{places}</select></label>
 <label>Purity<select id="ck">{karats}</select></label>
 <label>Weight (grams)<input id="cw" type="number" inputmode="decimal" min="0" step="any" value="8"></label>
-<label>Making charge<span class="cm"><input id="cm" type="number" inputmode="decimal" min="0" step="any" value="10"><select id="cu" aria-label="Making charge unit"><option value="pct">% of gold</option><option value="g">₹ per gram</option></select></span></label></div>
+<label>Making charge<span class="cm"><input id="cm" type="number" inputmode="decimal" min="0" step="any" value="10"><select id="cu" aria-label="Making charge unit"><option value="pct">% of gold</option><option value="g">₹ / g</option></select></span></label></div>
 <div class="cq"><button type="button" data-w="1">1 g</button><button type="button" data-w="8">8 g (1 sovereign)</button><button type="button" data-w="10">10 g</button><button type="button" data-w="50">50 g</button></div>
 <div class="why" aria-live="polite"><div>Rate used</div><div id="crate"></div><div>Gold value</div><div id="cg">–</div><div>Making charge</div><div id="cmk">–</div><div>GST (3% of gold + making)</div><div id="ct">–</div><div class="total">Approximate bill</div><div class="total" id="ctot">–</div></div>
 <p class="note" style="margin-bottom:0">10% making is only an example: ask the shop for theirs, including any wastage. Stones, the hallmarking fee and discounts are not included.</p></form>"""
