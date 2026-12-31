@@ -96,6 +96,25 @@ class Margins(unittest.TestCase):
         self.assertIn("₹11,560", show("2026-12-31T10:00", pub, live=True)["Tirupati"]["note"])  # 1.6% for its own day
 
 
+class TariffChange(unittest.TestCase):
+    def test_notified_change_reaches_the_next_mornings_estimate(self):
+        pub = shops(11550, "2026-12-31")
+        num = lambda s: int(re.sub(r"\D", "", s))
+        a = num(show("2027-01-01T10:00", pub, live=True)["Tirupati"]["price"])
+        b = num(show("2027-01-01T10:00", pub, live=True, gk=dict(GK, shift=1.01))["Tirupati"]["price"])
+        self.assertAlmostEqual(b / a, 1.01, places=3)
+        same = show("2026-12-31T10:00", pub, live=True, gk=dict(GK, shift=1.01))["Tirupati"]["note"]
+        self.assertIn("₹11,560", same)  # today's own estimate does not move
+
+    def test_each_morning_uses_that_days_tariff_value(self):
+        got = []
+        t = int(dt.datetime(2027, 1, 1, 4, 0, tzinfo=dt.timezone.utc).timestamp())
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(board, "MORNING", Path(tmp) / "m.csv"):
+            board.record_mornings([(t - 86400, 3500.0), (t, 3500.0)], 93.0, lambda u, f, on: got.append(on) or 1.0,
+                                  now=dt.datetime(2027, 1, 1, 6, tzinfo=dt.timezone.utc))
+        self.assertEqual(got, ["2026-12-31", "2027-01-01"])
+
+
 class Calculator(unittest.TestCase):
     def test_gst_is_3_percent_of_gold_plus_making(self):
         f = re.search(r"const cost=.*", site.JS).group(0)

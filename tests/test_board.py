@@ -64,9 +64,9 @@ class TestBoard(unittest.TestCase):
         t = int(dt.datetime(2026, 12, 14, 4, 0, tzinfo=dt.timezone.utc).timestamp())
         pts = [(t - 200000, 1.0), (t, 3700.0)]
         now = dt.datetime(2026, 12, 14, 3, 0, tzinfo=dt.timezone.utc)  # Monday 08:30 IST
-        self.assertEqual(B.record_mornings(pts, 92.0, lambda u, f: u, now=now), ["2026-12-12"])
+        self.assertEqual(B.record_mornings(pts, 92.0, lambda u, f, day: u, now=now), ["2026-12-12"])
         now = dt.datetime(2026, 12, 14, 5, 0, tzinfo=dt.timezone.utc)
-        self.assertEqual(B.record_mornings(pts, 92.0, lambda u, f: u, now=now), ["2026-12-14"])
+        self.assertEqual(B.record_mornings(pts, 92.0, lambda u, f, day: u, now=now), ["2026-12-14"])
 
 
 if __name__ == "__main__":

@@ -260,12 +260,13 @@ def main():
     # 5-minute recordings: works even when GitHub starts this run hours late (recordings go back 48 h).
     if scheduled or os.environ.get("GITHUB_ACTIONS") == "true":
         try:
-            landed = lambda usd, fx: landed_24k(usd, fx, latest["duty_pct"], latest["tariff_usd_10g"])[2] / 10
+            # each day with the duty and CBIC tariff value in force that day (they can change overnight)
+            landed = lambda usd, fx, on: india_rate(on, usd, fx, duties, tariffs)["24k_ex_gst_10g"] / 10
             pts = xaus.intraday(48)
             board.record_mornings(pts, latest["usd_inr"], landed, fx_by_date={b["date"]: a["usd_inr"] for a, b in zip(rates, rates[1:])})
             # log the time-scaled range for the next board setting, as the page shows it now
             if pts:
-                board.log_range(dt.datetime.now(dt.timezone.utc), landed(pts[-1][1], latest["usd_inr"]),
+                board.log_range(dt.datetime.now(dt.timezone.utc), landed(pts[-1][1], latest["usd_inr"], base_date),
                                 sig, list(fitted.zq50), L / L_today)
         except Exception as e:  # never break the build over this
             print(f"morning rates / board range not recorded: {e}")

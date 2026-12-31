@@ -244,7 +244,7 @@ def price_at_set(day, points):
 
 def record_mornings(points, usd_inr, landed, now=None, fx_by_date=None):
     """Append our 09:30 IST rate for each board day (Mon-Sat) the 5-minute recordings cover and
-    that has passed. landed(usd_oz, usd_inr) -> 24K before-GST per gram. Returns dates written."""
+    that has passed. landed(usd_oz, usd_inr, day) -> 24K before-GST per gram with that day's duty. Returns dates written."""
     now = now or dt.datetime.now(dt.timezone.utc)
     have = load_mornings()
     written = []
@@ -270,7 +270,7 @@ def record_mornings(points, usd_inr, landed, now=None, fx_by_date=None):
                 w.writeheader()
             w.writerow({"date": day.isoformat(),
                         "price_at_utc": dt.datetime.fromtimestamp(p[0], dt.timezone.utc).isoformat(timespec="seconds"),
-                        "usd_oz": p[1], "usd_inr": fx, "r24_ex_gst_1g": round(landed(p[1], fx), 2)})
+                        "usd_oz": p[1], "usd_inr": fx, "r24_ex_gst_1g": round(landed(p[1], fx, day.isoformat()), 2)})
         written.append(day.isoformat())
     return written
 

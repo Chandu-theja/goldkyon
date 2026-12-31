@@ -69,4 +69,4 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 footer{margin:48px auto 40px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
 /* phones: the shop rate comes first, the live world-price box after it */
 @media(max-width:720px){main{display:flex;flex-direction:column}main>*{order:3;min-width:0}.top{display:contents}.top>div{order:0}main>.hero{order:1}.live{order:2;margin:10px 0 0}}
-@media(max-width:640px){.cin{grid-template-columns:1fr 1fr}.cin label:last-child{grid-column:1/-1}.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
+@media(max-width:640px){.hero .hv .bchg{display:block;margin:0;line-height:1.5}.cin{grid-template-columns:1fr 1fr}.cin label:last-child{grid-column:1/-1}.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}

@@ -25,6 +25,8 @@ Reviewed by three agents (visitor test, accuracy audit, sources) plus a backtest
   closed section; on phones the shop rate comes before the live box, now titled "not the shop rate".
 - **New: jewellery cost calculator** (shop rate, purity, weight, making in % or Rs/g, GST 3% of gold + making per
   the GST Council's gems and jewellery FAQ, Q7).
+- **Customs tariff changes**: a value already notified for the next day now reaches that morning's estimate, and each
+  recorded morning uses the value in force that day.
 - Fixed labels: "+0.00 pushing down", hardcoded 1.8% margin, Lalithaa's time credited to GRT, "live" rupee rate
   (it updates once a day).
 
