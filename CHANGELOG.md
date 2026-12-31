@@ -23,6 +23,7 @@ Reviewed by three agents (visitor test, accuracy audit, sources) plus a backtest
 - **"Change" has one baseline** (previous close with that day's rupee rate), and the rupee's part is live.
 - **Fewer competing figures**: forecast cards are now shop rates matching the box; market-rate cards are in a
   closed section; on phones the shop rate comes before the live box, now titled "not the shop rate".
+- **Tomorrow's section** explained in short bullet points; test details moved to a closed "How we tested this".
 - **New: jewellery cost calculator** (shop rate, purity, weight, making in % or Rs/g, GST 3% of gold + making per
   the GST Council's gems and jewellery FAQ, Q7).
 - **Customs tariff changes**: a value already notified for the next day now reaches that morning's estimate, and each

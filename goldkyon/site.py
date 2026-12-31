@@ -167,6 +167,7 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .hero .bchg{font-size:15px;font-weight:600;letter-spacing:0;margin-left:6px}.hero .bchg.up,.hero .bchg.down{color:#fff}
 .hero.alt{background:linear-gradient(135deg,#3b3326,#6f5a35)}.hero .tm{margin-top:6px}.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .hrec{margin:6px 0 0}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
 .fc .wide{margin-top:6px}
+.pts{margin:16px 0 0;padding-left:20px;font-size:16px}.pts li{margin:0 0 10px}.pts li::marker{color:var(--gold)}.more.tested{margin-top:6px}.tested .pts{margin-top:4px;font-size:14px;color:var(--muted)}
 .cin{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.cin label{font-size:13px;color:var(--muted);display:block;min-width:0}
 .calc input,.calc select{width:100%;min-width:0;min-height:44px;margin-top:4px;padding:8px 10px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
 .cm{display:grid;grid-template-columns:1fr 1.5fr;gap:6px}.cq{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
@@ -361,7 +362,8 @@ function market(r,L,now){const B=base(r,now);if(!B)return;const ref=B.ref;
   +'<div class="total">24K change per gram (before GST)</div><div class="total '+cls(tot)+'">'+sg(tot)+'</div>'}
  const big=[['world gold price',wg],['rupee vs dollar',rup],['import duty',dut]].reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x);
  const ld=document.getElementById('lead');
- if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
+ const says=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
+ if(ld)ld.textContent=says;$('.leadtxt').forEach(e=>{e.textContent=says});
  {const lbl='since the close on '+dstr(B.date);
   $('.vsl').forEach(e=>{e.textContent=lbl});const w=document.getElementById('whyl');if(w)w.textContent=lbl}
  const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(Date.parse(r.as_of))+' IST'}
@@ -573,11 +575,9 @@ def r5(x):
 def range_record(d):
     sc = d.get("board_range_score") or {}
     if not sc.get("days") or "runs" in sc:  # "runs": a build from before 31 Dec 2026, scored differently
-        return "Each day's last range is checked against the rate the shops then publish; results appear here."
-    return (f"Live record: the last main range shown before each morning held the rate GRT then published on "
-            f"{sc['inside']} of {sc['days']} days (it should be about half; "
-            + ("a few days say little yet). " if sc["days"] < 20 else "")
-            + "From 1 Jan 2027 the range is centred on the current price and wider over weekends.")
+        return "we check the range against the shop rate every day. Results will appear here."
+    early = " It is too early to judge." if sc["days"] < 20 else ""
+    return f"the main range was right on {sc['inside']} of {sc['days']} days.{early}"
 
 
 def tm_ranges(d, prem):
@@ -742,12 +742,21 @@ Shop boards (GRT, Khazana and others) show this plus their margin{margin_txt}: t
 
 <h2><span class="tmrl">{next_label(d)}</span>: likely shop rate in {CITY}</h2>
 <div class="fc">{fcs}</div>
-<p class="note">The next rate is set from the gold price at 9:30 AM, so the range narrows through the evening and night as less time is left. {range_record(d)}</p>
-<p class="note">The main range is where the rate is most likely to land: about 1 day in 2 (tested on full-day moves of the market rate, it held {bt['inr_band50_coverage'] * 100:.0f}% of {bt['inr_band80_days']} past days).
-The wider range catches it about 8 times in 10 (held {bt['inr_band80_coverage'] * 100:.0f}%).
-How much gold really moves: over the last {bt['move22_days']} trading days the 22K rate changed by about {inr(bt['move22_median_1g'])} a day (median), and by ₹10 or less on only {bt['move22_within10_share'] * 100:.0f}% of days.
-So no one can call tomorrow to the rupee; a range is the honest answer. What we can pin down closely is <b>today's</b> board rate, before shops announce it (see the track records above).
-We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend; the range is centred on today's price. {live}</p>
+<ul class="pts">
+<li><b>What happened today:</b> <span class="leadtxt">{esc(lead)}</span></li>
+<li><b>Main range:</b> where the rate will most likely land. Expect it to be right about 1 day in 2.</li>
+<li><b>Wider range:</b> a safer guess. Expect it to be right about 8 days in 10.</li>
+<li><b>Why not one exact price?</b> 22K usually moves about {inr(bt['move22_median_1g'])} in a day, so nobody can know the exact rate.</li>
+<li><b>When is it decided?</b> Shops set the new rate from the gold price at about 9:30 AM. The closer we get, the narrower the range.</li>
+<li><b>Will it go up or down?</b> We don't guess. We tested it, and no method was better than guessing.</li>
+<li><b>Our record so far:</b> {range_record(d)}</li>
+</ul>
+<details class="more tested"><summary>How we tested this</summary><ul class="pts">
+<li>We checked the method on {bt['inr_band80_days']} past days of full-day price moves, before the shop's margin.</li>
+<li>The main range was right on {bt['inr_band50_coverage'] * 100:.0f}% of them, and the wider range on {bt['inr_band80_coverage'] * 100:.0f}%.</li>
+<li>Over the last {bt['move22_days']} trading days, 22K moved by ₹10 or less on only {bt['move22_within10_share'] * 100:.0f}% of days.</li>
+<li>{live}</li>
+<li>From 1 Jan 2027 the range is centred on the current price and is wider over weekends.</li></ul></details>
 
 <h2>What's pushing gold this week</h2>
 <div class="drivers">{''.join(drv)}</div>

@@ -66,12 +66,21 @@ Shop boards (GRT, Khazana and others) show this plus their margin, about 1.6% la
 <div class="v" style="font-size:20px"><span data-tr="Tirupati" data-i="0" data-k="18k">₹9,395</span> – <span data-tr="Tirupati" data-i="1" data-k="18k">₹9,481</span></div>
 <div class="sub">shop rate per gram, before GST</div>
 <div class="sub wide">Wider range: <span data-tr="Tirupati" data-i="2" data-k="18k">₹9,346</span> – <span data-tr="Tirupati" data-i="3" data-k="18k">₹9,531</span></div></div></div>
-<p class="note">The next rate is set from the gold price at 9:30 AM, so the range narrows through the evening and night as less time is left. Live record: the last main range shown before each morning held the rate GRT then published on 1 of 5 days (it should be about half; a few days say little yet). From 1 Jan 2027 the range is centred on the current price and wider over weekends.</p>
-<p class="note">The main range is where the rate is most likely to land: about 1 day in 2 (tested on full-day moves of the market rate, it held 50% of 747 past days).
-The wider range catches it about 8 times in 10 (held 82%).
-How much gold really moves: over the last 260 trading days the 22K rate changed by about ₹129 a day (median), and by ₹10 or less on only 4% of days.
-So no one can call tomorrow to the rupee; a range is the honest answer. What we can pin down closely is <b>today's</b> board rate, before shops announce it (see the track records above).
-We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend; the range is centred on today's price. Full-day forecasts so far (market rate): wider range held 11 of 11 days, main range 6 of 10.</p>
+<ul class="pts">
+<li><b>What happened today:</b> <span class="leadtxt">Gold rose mainly because of the world gold price.</span></li>
+<li><b>Main range:</b> where the rate will most likely land. Expect it to be right about 1 day in 2.</li>
+<li><b>Wider range:</b> a safer guess. Expect it to be right about 8 days in 10.</li>
+<li><b>Why not one exact price?</b> 22K usually moves about ₹129 in a day, so nobody can know the exact rate.</li>
+<li><b>When is it decided?</b> Shops set the new rate from the gold price at about 9:30 AM. The closer we get, the narrower the range.</li>
+<li><b>Will it go up or down?</b> We don't guess. We tested it, and no method was better than guessing.</li>
+<li><b>Our record so far:</b> the main range was right on 1 of 5 days. It is too early to judge.</li>
+</ul>
+<details class="more tested"><summary>How we tested this</summary><ul class="pts">
+<li>We checked the method on 747 past days of full-day price moves, before the shop's margin.</li>
+<li>The main range was right on 50% of them, and the wider range on 82%.</li>
+<li>Over the last 260 trading days, 22K moved by ₹10 or less on only 4% of days.</li>
+<li>Full-day forecasts so far (market rate): wider range held 11 of 11 days, main range 6 of 10.</li>
+<li>From 1 Jan 2027 the range is centred on the current price and is wider over weekends.</li></ul></details>
 
 <h2>What's pushing gold this week</h2>
 <div class="drivers"><div class="drv"><div class="top"><span>US real interest rates</span><span class="tag down">pushing gold down</span></div>
@@ -256,7 +265,8 @@ function market(r,L,now){const B=base(r,now);if(!B)return;const ref=B.ref;
   +'<div class="total">24K change per gram (before GST)</div><div class="total '+cls(tot)+'">'+sg(tot)+'</div>'}
  const big=[['world gold price',wg],['rupee vs dollar',rup],['import duty',dut]].reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x);
  const ld=document.getElementById('lead');
- if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
+ const says=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
+ if(ld)ld.textContent=says;$('.leadtxt').forEach(e=>{e.textContent=says});
  {const lbl='since the close on '+dstr(B.date);
   $('.vsl').forEach(e=>{e.textContent=lbl});const w=document.getElementById('whyl');if(w)w.textContent=lbl}
  const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(Date.parse(r.as_of))+' IST'}
