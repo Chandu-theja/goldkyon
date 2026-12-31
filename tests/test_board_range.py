@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from goldkyon import board, site
+from goldkyon import board, model, site
 
 U = dt.timezone.utc
 
@@ -37,35 +37,56 @@ class RangeFrac(unittest.TestCase):
         # Saturday afternoon: next setting Monday 09:30 IST; only Sunday 23:00-Mon 04:00 UTC trades
         h, f = board.range_frac(dt.datetime(2026, 12, 26, 10, tzinfo=U))
         self.assertEqual(h, 5.0)
-        self.assertEqual(f, 0.25)
+        self.assertAlmostEqual(f, 5 / 23 + 0.25)  # plus the weekend's quarter-day
+        # Friday evening to Saturday 09:30 IST: no weekend in between yet
+        self.assertEqual(board.range_frac(dt.datetime(2026, 12, 18, 18, tzinfo=U)), (4.0, 0.25))
         # Sunday counts as Saturday: the target is still Monday
         d, _ = board.next_board_target(dt.datetime(2026, 12, 27, 6, tzinfo=U))
         self.assertEqual(d.isoformat(), "2026-12-28")
 
 
 class RangeScore(unittest.TestCase):
-    def test_score_and_alert(self):
+    def test_one_check_a_day_against_the_published_rate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            log = Path(tmp) / "r.csv"
-            with mock.patch.object(board, "RANGE_LOG", log):
-                rows = [{"run_at_utc": "x", "target_date": f"2026-12-{d:02d}", "trading_hours": 10, "frac": 0.4,
-                         "r24_now_1g": 12500, "lo24_1g": 12450, "hi24_1g": 12550} for d in range(1, 25)]
+            log, mlog = Path(tmp) / "r.csv", Path(tmp) / "m.csv"
+            with mock.patch.object(board, "RANGE_LOG", log), mock.patch.object(board, "MARGIN_LOG", mlog):
+                row = {"frac": 0.4, "r24_now_1g": 12500}
+                rows = []
+                for d in range(2, 25):
+                    day = f"2026-12-{d:02d}"
+                    rows += [dict(row, run_at_utc="a", target_date=day, trading_hours=20, lo24_1g=1, hi24_1g=99999),
+                             dict(row, run_at_utc="b", target_date=day, trading_hours=9, lo24_1g=12450, hi24_1g=12550),
+                             dict(row, run_at_utc="c", target_date=day, trading_hours=0, lo24_1g=1, hi24_1g=99999)]
                 with open(log, "w", newline="") as f:
                     w = csv.DictWriter(f, fieldnames=board.RANGE_FIELDS)
                     w.writeheader()
                     w.writerows(rows)
-                mornings = {f"2026-12-{d:02d}": (12500 if d % 5 == 0 else 12700) for d in range(1, 25)}
-                sc = board.range_scorecard(mornings)
-                self.assertEqual(sc["days"], 14)
-                self.assertLess(sc["share"], 0.3)
-                self.assertEqual(len(board.range_checks(sc)), 0)  # 14 runs < 20: too few to alert
-                sc = board.range_scorecard(mornings, last_days=30)
+                board.log_margins(dt.datetime(2026, 12, 1, tzinfo=U), {"Chennai": {"premium": 0.0}}, {"Chennai": {"premium": 0.017}})
+                pub = {f"2026-12-{d:02d}": (11640 if d % 5 == 0 else 11900) for d in range(1, 25)}
+                sc = board.range_scorecard(published=pub)
+                self.assertEqual((sc["days"], sc["inside"]), (14, 2))  # the 9-hour range only, with margin_next
                 self.assertEqual(len(board.range_checks(sc)), 1)
+                self.assertEqual(board.range_checks({"days": 5, "inside": 0, "share": 0.0}), [])
+
+
+class MarginInForce(unittest.TestCase):
+    def test_uses_the_last_build_before_0930(self):
+        log = [{"run_at_utc": "2026-12-30T19:00:00+00:00", "board_day": "2026-12-31", "city": "X", "margin": "0.01", "margin_next": "0.02"},
+               {"run_at_utc": "2026-12-31T10:00:00+00:00", "board_day": "2026-12-31", "city": "X", "margin": "0.03", "margin_next": "0.04"}]
+        self.assertEqual(board.margin_in_force(log, "X", "2026-12-31"), 0.01)
+        self.assertEqual(board.margin_in_force(log, "X", "2027-01-01"), 0.04)
+        self.assertIsNone(board.margin_in_force(log, "X", "2026-12-30"))
+
+
+class Centred(unittest.TestCase):
+    def test_no_lean(self):
+        lo, hi = model._centred([-1, 2, 3, -4, 5], model.BAND50)
+        self.assertEqual((lo, hi), (-3, 3))
 
 
 class PageMatchesPipeline(unittest.TestCase):
     def test_js_range_frac_equals_python(self):
-        m = re.search(r"const goldOpen=.*?return Math\.min\(2,Math\.max\(0\.25,hrs/23\)\)\}", site.JS, re.S)
+        m = re.search(r"const goldOpen=.*?return Math\.min\(2,Math\.max\(0\.25,hrs/23\+wk\)\)\}", site.JS, re.S)
         helpers = re.search(r"const ist=.*?\n.*?const nextBoardDay=[^\n]*", site.JS, re.S)
         self.assertTrue(m and helpers)
         times = [dt.datetime(2026, 12, 21, 0, tzinfo=U) + dt.timedelta(minutes=97 * i) for i in range(120)]

@@ -52,7 +52,7 @@ def day(date, fmt="%a %-d %b %Y"):
 
 def fx_label(src):
     if src.startswith("xaus live"):
-        return "live market rate"
+        return "market rate, updated once a day"
     if "carried from" in src:
         return "official rate of " + day(src.split("carried from ")[1].rstrip(")"), "%-d %b") + ", latest published"
     if src.startswith("ECB"):
@@ -165,8 +165,14 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .hero .est{font-size:12px;font-weight:600;background:rgba(255,255,255,.18);border-radius:10px;padding:1px 8px;margin-left:4px;vertical-align:2px}
 .hero .est.pub{background:#fff;color:#7a1f1f}
 .hero .bchg{font-size:15px;font-weight:600;letter-spacing:0;margin-left:6px}.hero .bchg.up,.hero .bchg.down{color:#fff}
-.hero.alt{background:linear-gradient(135deg,#3b3326,#6f5a35)}.hero .tm{margin-top:6px}.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
+.hero.alt{background:linear-gradient(135deg,#3b3326,#6f5a35)}.hero .tm{margin-top:6px}.hero a{color:#fff;font-weight:600}.hero summary{cursor:pointer}.hero .hrec{margin:6px 0 0}.hero .rec{margin-top:8px;color:#fff}.hero .rec th,.hero .rec td{border-color:rgba(255,255,255,.3);color:#fff;padding:4px 6px}.hero .hn{font-size:13px;opacity:.85;margin-top:10px;border-top:1px solid rgba(255,255,255,.3);padding-top:10px}
 .fc .wide{margin-top:6px}
+.cin{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.cin label{font-size:13px;color:var(--muted);display:block;min-width:0}
+.calc input,.calc select{width:100%;min-width:0;min-height:44px;margin-top:4px;padding:8px 10px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
+.cm{display:grid;grid-template-columns:1fr 1.5fr;gap:6px}.cq{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.cq button{min-height:40px;padding:6px 12px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+.calc .why>div:nth-child(even){text-align:right}#ctot{font-size:20px}
+.more{margin-top:32px}.more>summary{cursor:pointer;font-weight:600;padding:10px 0}.more .toggle{margin-top:4px}
 .up{color:var(--up)}.down{color:var(--down)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
 .why{display:grid;grid-template-columns:1fr auto;gap:6px 18px;font-variant-numeric:tabular-nums}
@@ -183,8 +189,9 @@ h1{font-size:28px;line-height:1.2;margin:28px 0 4px;letter-spacing:-.02em}h2{fon
 .chart .whisker{stroke:var(--ink);stroke-width:2}.chart .event{stroke:#c9c2b4;stroke-dasharray:3 3}.chart .eventlabel{fill:var(--muted);font-size:10px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
 footer{margin:48px auto 40px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
-@media(max-width:720px){.top{grid-template-columns:1fr;gap:0}.live{margin:0 0 14px}}
-@media(max-width:640px){.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
+/* phones: the shop rate comes first, the live world-price box after it */
+@media(max-width:720px){main{display:flex;flex-direction:column}main>*{order:3;min-width:0}.top{display:contents}.top>div{order:0}main>.hero{order:1}.live{order:2;margin:10px 0 0}}
+@media(max-width:640px){.cin{grid-template-columns:1fr 1fr}.cin label:last-child{grid-column:1/-1}.rates,.fc{grid-template-columns:1fr}.drivers{grid-template-columns:1fr}h1{font-size:24px}nav a{margin-left:12px}}
 """
 
 JS = r"""
@@ -220,11 +227,19 @@ const goldOpen=ms=>{const t=new Date(ms),wd=t.getUTCDay(),h=t.getUTCHours(),md=(
  if(wd===6||(wd===5&&h>=brk)||(wd===0&&h<brk+1))return false;return h!==brk};
 function rangeFrac(now){const td=ist(now).toISOString().slice(0,10);
  const nd=nextBoardDay(dow(td)===0?addDay(td,-1):td),end=Date.parse(nd+'T04:00:00Z');
- let hrs=0;for(let t=now;t<end;t+=900000){if(goldOpen(t))hrs+=0.25}
- return Math.min(2,Math.max(0.25,hrs/23))}
-const rng=(now)=>{if(!g.sig||!g.zq50)return [g.rlo,g.rhi];const s=g.sig*Math.sqrt(rangeFrac(now));
- return [g.shift*Math.exp(g.zq50[0]*s),g.shift*Math.exp(g.zq50[1]*s)]};
+ // a weekend in between adds a quarter-day (board.WEEKEND_FRAC)
+ let hrs=0,wk=0;for(let t=now;t<end;t+=900000){if(goldOpen(t))hrs+=0.25;if(new Date(t).getUTCDay()===0)wk=0.25}
+ return Math.min(2,Math.max(0.25,hrs/23+wk))}
+const rng=(now,z)=>{const s=g.sig*Math.sqrt(rangeFrac(now));return [g.shift*Math.exp(z[0]*s),g.shift*Math.exp(z[1]*s)]};
+// shop margin for board day `d`: days after the last build's own day also use that day's reading
+const prem=(c,d)=>g.premDay&&g.premNext&&g.premNext[c]&&d>g.premDay?g.premNext[c]:g.prem[c];
 let lastL=null;
+// Previous close, valued with that day's rupee rate and duty: the one baseline for every 'change'.
+// rup = the part of the change since then that comes from the rupee (null when its rate is unknown).
+function base(r,now){const p=r.prev_close;if(!p)return null;
+ const d=Object.keys(g.mfx||{}).filter(x=>x<=p.date).sort().pop(),fx=d?g.mfx[d]:r.usd_inr;
+ const dut=ist(now).toISOString().slice(0,10)===g.base_date?g.dutychg:0,at=L24(p.usd_oz,fx);
+ return {ref:at-dut,rup:d?L24(p.usd_oz,r.usd_inr)-at:null,dut,date:p.date}}
 function setBoth(e,ex,f){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=gst()==='with'?e.dataset.with:e.dataset.ex}
 // world price the board for `day` was set from: last 5-minute recording at or before 04:00 UTC,
 // else (older than the 48 h of recordings) the last daily close before that day
@@ -269,17 +284,18 @@ function lastPosted(c,day,now){const p=ist(now),mins=p.getUTCHours()*60+p.getUTC
 const t12=hm=>{let [h,m]=hm.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
 function boards(r,L,now){
  const p=ist(now),today=p.toISOString().slice(0,10),mins=p.getUTCHours()*60+p.getUTCMinutes();
+ const nd=nextBoardDay(dow(today)===0?addDay(today,-1):today);
  let day=today,note;
  if(dow(today)===0){day=addDay(today,-1);note='Sunday: shops keep Saturday’s rate (set 9:30 AM, '+dstr(day)+').'}
  else if(mins<570){day=prevBoardDay(today);note='Today’s rate is set around 9:30 AM. Showing the rate set '+dstr(day)+'.'}
  else note='Estimated from the gold price at 9:30 AM, when the rate is set; shops usually publish it by about 9:45 AM, and the published rate replaces this as soon as it is out.';
  const pd=r24At(day,r),pdy=r24At(prevBoardDay(day),r);
- for(const c in g.prem){const m=1+g.prem[c],P_=pubFor(c,day,now),est=pd?kar(r5(pd*.916*m)):null;
+ for(const c in g.prem){const m=1+prem(c,day),P_=pubFor(c,day,now),est=pd?kar(r5(pd*.916*m)):null;
   const old=P_?null:lastPosted(c,day,now)||(est?null:(()=>{const q=(g.pub&&g.pub[c])||{},d=Object.keys(q).filter(x=>x<=day).sort().pop();return d?{k:kar(q[d]),on:d}:null})());
   const k=P_?P_.k:old?old.k:est;if(!k)continue;
   $('[data-bp="'+c+'"]').forEach(e=>{const v=k[e.dataset.bk]||kar(k['22k'])[e.dataset.bk];e.textContent=inr(v)});
   $('[data-bstate="'+c+'"]').forEach(e=>{e.textContent=P_?'published':old?'last posted '+dstr(old.on):'estimated';e.classList.toggle('pub',!!P_)});
-  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*m):null,prev=P_?(prevPub||null):old?null:prevEst; // never published vs estimated
+  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*(1+prem(c,prevBoardDay(day)))):null,prev=P_?(prevPub||null):old?null:prevEst; // never published vs estimated
   $('[data-bchg="'+c+'"]').forEach(e=>{if(!prev){e.textContent='';return}
    const ch=k['22k']-prev;e.textContent=(ch>0?'▲ ':ch<0?'▼ ':'')+sg(ch)+' vs '+dstr(prevBoardDay(day));
    e.className='bchg '+(ch>0?'up':ch<0?'down':'')});
@@ -289,17 +305,16 @@ function boards(r,L,now){
   if(L&&mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
   $('[data-bset="'+c+'"]').forEach(e=>{e.textContent=n});
   if(!L)continue;
-  const rr=rng(now);
-  $('[data-blo="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[0]*.916*m)});
-  $('[data-bhi="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[1]*.916*m)})}
- const nd=nextBoardDay(dow(today)===0?addDay(today,-1):today);
- if(L)$('.tmrl').forEach(e=>{e.textContent=e.textContent.replace(/\(.*\)/,'('+dstr(nd)+')')});
+  // tomorrow's shop rate: [lo, hi] main range, [wlo, whi] wider one
+  const mt=1+prem(c,nd),R=rng(now,g.zq50).concat(rng(now,g.zq80)).map(x=>kar(r5(L*x*.916*mt)));
+  $('[data-tr="'+c+'"]').forEach(e=>{e.textContent=inr(R[+e.dataset.i][e.dataset.k])})}
+ if(L)$('.tmrl').forEach(e=>{e.textContent=(nd===addDay(today,1)?'Tomorrow (':'Next rate (')+dstr(nd)+')'});
  const pe=document.getElementById('pday');if(pe)pe.textContent=dstr(today,true)}
 function box(r,L){
  const t=Date.parse(r.last_trade||r.as_of),fresh=Date.now()-t<20*60000;
  document.getElementById('ldot').classList.toggle('on',fresh);
  document.getElementById('lt').textContent=fresh?'at '+hhmm(t)+' IST':'market closed · last price '+ist(t).toUTCString().slice(0,3)+' '+hhmm(t)+' IST';
- const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;
+ const B=base(r,Date.now()),ref=B?B.ref:null;
  const dir=lastL===null?0:Math.sign(Math.round(L)-Math.round(lastL));
  for(const k in P){const e=document.querySelector('[data-lk="'+k+'"]');if(!e)continue;
   setBoth(e,L*P[k],inr);
@@ -327,29 +342,27 @@ function spark(r,ref){const svg=document.getElementById('spark');let pts=(r.poin
  svg.innerHTML=(rf?'<line x1="0" x2="260" y1="'+Y(rf).toFixed(1)+'" y2="'+Y(rf).toFixed(1)+'" class="sref"/>':'')
   +'<polygon points="0,60 '+line+' 260,60" style="fill:'+col+';opacity:.10"/>'
   +'<polyline points="'+line+'" style="fill:none;stroke:'+col+';stroke-width:1.8;vector-effect:non-scaling-stroke"/>';
- document.getElementById('lrange').textContent='22K last 24 h: '+inr(Math.min(...v))+' – '+inr(Math.max(...v))}
-// market cards, forecast ranges, why-it-moved: from the live price; changes are since the
-// previous close when the page's own day has passed
-function market(r,L,now){const same=ist(now).toISOString().slice(0,10)===g.base_date;
- const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;if(!same&&!ref)return;
+ document.getElementById('lrange').textContent='Last 24 hours'}
+// market cards and why-it-moved: from the live price; changes are since the previous close
+function market(r,L,now){const B=base(r,now);if(!B)return;const ref=B.ref;
  const on=gst();
  $('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');if(s&&e.closest('#why'))return;
-  const m=+e.dataset.m,b=s?(same?+(e.dataset.b||0):ref*m):0;
+  const m=+e.dataset.m,b=s?ref*m:0;
   const ex=L*m-b,f=s?sg:inr;
   if(e.hasAttribute('data-with')){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=on==='with'?e.dataset.with:e.dataset.ex}
   else e.textContent=f(ex);
   if(s){e.classList.toggle('up',Math.round(ex)>0);e.classList.toggle('down',Math.round(ex)<0)}});
- const prev=same?g.prev24:ref,tot=L-prev,rup=same?g.rupee:0,dut=same?g.dutychg:0,wg=tot-rup-dut;
+ const tot=L-ref,rup=B.rup||0,dut=B.dut,wg=tot-rup-dut;
  const cls=v=>Math.round(v)>0?'up':Math.round(v)<0?'down':'';
  const why=document.getElementById('why');
  if(why){why.innerHTML='<div>World gold price</div><div class="'+cls(wg)+'">'+sg(wg)+'</div>'
-  +'<div>Rupee vs dollar</div><div class="'+cls(rup)+'">'+(same?sg(rup):'—')+'</div>'
+  +'<div>Rupee vs dollar</div><div class="'+cls(rup)+'">'+(B.rup===null?'—':sg(rup))+'</div>'
   +'<div>Import duty</div><div class="'+cls(dut)+'">'+sg(dut)+'</div>'
   +'<div class="total">24K change per gram (before GST)</div><div class="total '+cls(tot)+'">'+sg(tot)+'</div>'}
  const big=[['world gold price',wg],['rupee vs dollar',rup],['import duty',dut]].reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x);
  const ld=document.getElementById('lead');
  if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
- if(!same&&r.prev_close){const lbl='since previous close ('+dstr(r.prev_close.date)+')';
+ {const lbl='since the close on '+dstr(B.date);
   $('.vsl').forEach(e=>{e.textContent=lbl});const w=document.getElementById('whyl');if(w)w.textContent=lbl}
  const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(Date.parse(r.as_of))+' IST'}
 // The two feeds are independent: the shops' published rates show even when the live gold price is
@@ -360,7 +373,17 @@ async function tick(){let r=null;
  if(b)pub=b;
  if(l&&l.usd_oz>0&&l.usd_inr>0&&l.as_of&&Math.abs(L24(l.usd_oz,l.usd_inr)/g.L0-1)<0.25)r=l;
  const L=r?L24(r.usd_oz,r.usd_inr):null,now=Date.now();
- for(const f of [()=>boards(r,L,now)].concat(r?[()=>box(r,L),()=>market(r,L,now)]:[])){try{f()}catch(e){console.error(e)}}}
+ for(const f of [()=>boards(r,L,now)].concat(r?[()=>box(r,L),()=>market(r,L,now)]:[])){try{f()}catch(e){console.error(e)}}calc()}
+// Jewellery cost: GST is 3% of gold + making together (GST Council FAQ on gems and jewellery, Q7)
+const cost=(rate,w,mk,mode)=>{const gold=rate*w,m=mode==='pct'?gold*mk/100:mk*w;return {gold,m,tax:(gold+m)*.03,tot:(gold+m)*1.03}};
+function calc(){const id=x=>document.getElementById(x);if(!id('calc'))return;
+ const c=id('cp').value,k=id('ck').value,w=+id('cw').value,mk=+id('cm').value;
+ const cell=document.querySelector('[data-bp="'+c+'"][data-bk="'+k+'"]'),st=document.querySelector('[data-bstate="'+c+'"]');
+ const rate=cell?+cell.textContent.replace(/[^\d]/g,''):0,ok=rate>0&&w>0&&mk>=0,o=cost(rate,ok?w:0,ok?mk:0,id('cu').value);
+ id('crate').textContent=inr(rate)+' per gram ('+(st?st.textContent:'')+')';
+ for(const [e,v] of [['cg',o.gold],['cmk',o.m],['ct',o.tax],['ctot',o.tot]])id(e).textContent=ok?inr(v):'–'}
+(()=>{const f=document.getElementById('calc');if(!f)return;f.addEventListener('input',calc);f.addEventListener('submit',e=>e.preventDefault());
+ f.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('cw').value=b.dataset.w;calc()}));calc()})();
 tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 """
 
@@ -464,7 +487,7 @@ MOTION_JS = r"""
       });
     }
     // Blocks slide up in batches.
-    var items = g.utils.toArray("main > .hero, main > .card, main > .note, main > .toggle, .rates > *, .fc > *, .drivers > *");
+    var items = g.utils.toArray("main > .hero, main > .card, main > .note, .fc > *, .drivers > *");
     g.set(items, { y: 40, autoAlpha: 0 });
     ST.batch(items, { start: "top 92%", once: true,
       onEnter: function (b) { g.to(b, { y: 0, autoAlpha: 1, duration: 0.85, ease: "power3.out", stagger: 0.09, overwrite: "auto" }); } });
@@ -529,7 +552,7 @@ def board_record(d, city, label):
     bs = (d.get("board_scorecards") or {}).get(city) or {"scored": 0}
     auto = city == "Chennai"
     how = ("checked automatically every day against the rate GRT and Khazana publish on their own websites"
-           if auto else f"checked against {esc(city)} board rates people report")
+           if auto else f"checked against the 22K rate published for {esc(board.CITY_STATE)}")
     if not bs["scored"]:
         return f'<div class="hn">Accuracy: our 9:30 AM estimate is {how}. Results appear here.</div>'
     rows = "".join(f"<tr><td>{day(e['date'], '%a %-d %b')}</td><td>{inr(e['estimate'])}</td>"
@@ -538,6 +561,7 @@ def board_record(d, city, label):
     return (f'<details class="hn"><summary>Accuracy: our 9:30 AM estimate was within {inr(bs["within_inr"])} '
             f'of the announced 22K rate on {bs["within"]} of {bs["scored"]} days (typical gap {inr(bs["median_abs_diff"])}). '
             f'{how[0].upper() + how[1:]}.</summary>'
+            '<p class="hrec">Each estimate is the 9:30 AM gold price with the margin this page held that morning, before the shops published.</p>'
             f'<table class="rec"><tr><th>Day</th><th>Our 9:30 AM estimate</th><th>Announced</th><th>Gap</th></tr>{rows}</table></details>')
 
 
@@ -548,21 +572,34 @@ def r5(x):
 
 def range_record(d):
     sc = d.get("board_range_score") or {}
-    if not sc.get("runs"):
-        return " Each range shown is logged and checked against the 9:30 AM price; results appear here."
-    return (f" Checked against the 9:30 AM price: it held on {sc['inside']} of {sc['runs']} checks over the last "
-            f"{sc['days']} board days (it should hold about half the time).")
+    if not sc.get("days") or "runs" in sc:  # "runs": a build from before 31 Dec 2026, scored differently
+        return "Each day's last range is checked against the rate the shops then publish; results appear here."
+    return (f"Live record: the last main range shown before each morning held the rate GRT then published on "
+            f"{sc['inside']} of {sc['days']} days (it should be about half; "
+            + ("a few days say little yet). " if sc["days"] < 20 else "")
+            + "From 1 Jan 2027 the range is centred on the current price and wider over weekends.")
 
 
-def tm_range24(d):
-    """24K market rate (before GST, per gram) range for the next board setting, sized to the gold
-    trading time left at build time (board.range_frac); the page recomputes it live."""
-    lp, fc = d.get("live_params") or {}, d["forecast"]
-    if not lp.get("zq50"):
-        return fc["likely_low"]["24k"]["ex_gst_1g"], fc["likely_high"]["24k"]["ex_gst_1g"]
+def tm_ranges(d, prem):
+    """Tomorrow's shop rates [main low, main high, wider low, wider high], sized to the gold trading
+    time left at build time (board.range_frac); the page recomputes them live."""
+    lp, r24 = d["live_params"], d["rates"]["24k"]["ex_gst_1g"]
+    _, frac = board.range_frac(dt.datetime.fromisoformat(d["generated_at_utc"]))
+    ends = [v for z in (lp["zq50"], lp["zq80"]) for v in board.board_range(r24, lp["sigma"], z, lp["target_shift"], frac)]
+    return [board.board_karats(v, prem) for v in ends]
+
+
+def next_label(d):
+    """'Tomorrow (Fri 1 Jan)', or 'Next rate (Mon 4 Jan)' when tomorrow is a Sunday."""
     now = dt.datetime.fromisoformat(d["generated_at_utc"])
-    _, frac = board.range_frac(now)
-    return board.board_range(d["rates"]["24k"]["ex_gst_1g"], lp["sigma"], lp["zq50"], lp["target_shift"], frac)
+    nxt, _ = board.next_board_target(now)
+    word = "Tomorrow" if (nxt - dt.date.fromisoformat(board.ist_date(now))).days == 1 else "Next rate"
+    return f"{word} ({day(nxt.isoformat(), '%a %-d %b')})"
+
+
+def tr(city, i, k, ranges):
+    """One end of tomorrow's shop-rate range; the page script keeps it live."""
+    return f'<span data-tr="{esc(city)}" data-i="{i}" data-k="{k}">{inr(ranges[i][k])}</span>'
 
 
 def board_box(d, city, state, label, main):
@@ -571,14 +608,14 @@ def board_box(d, city, state, label, main):
     cp = city_premium(d, city, state)
     if not cp:
         return "", None
-    r, fc = d["rates"], d["forecast"]
+    r = d["rates"]
     prem, basis = cp
     r24 = (d.get("board_mornings") or {}).get(d["base_date"]) or r["24k"]["ex_gst_1g"]
     est = board.board_karats(r24, prem)
     known = ((d.get("board_published") or {}).get(city) or {}).get(d["base_date"])
     shown = board.board_karats(known / 0.916, 0) if known else est
-    lo, hi = (v * 0.916 * (1 + prem) for v in tm_range24(d))
-    tmr = day(fc["target_date"], "%a %-d %b")
+    nxt = (d.get("board_premiums_next") or {}).get(city) or {}
+    rg = tm_ranges(d, nxt.get("premium", prem))
     c = esc(city)
     others = " · ".join(f'{name} <b><span data-bp="{c}" data-bk="{k}">{inr(shown[k])}</span></b>'
                         for k, name, _ in KARATS if k != "22k")
@@ -589,9 +626,24 @@ def board_box(d, city, state, label, main):
 <div class="hv"><span data-bp="{c}" data-bk="22k">{inr(shown['22k'])}</span><span class="u"> per gram</span> <span class="bchg" data-bchg="{c}"></span></div>
 <div class="hs">Before GST and making charges. {others}.</div>
 <div class="hs bset" data-bset="{c}">Rate set at 9:30 AM from that morning's gold price; it holds for the day, like the shop boards.</div>
-<div class="hs tm"><span class="tmrl">Tomorrow ({tmr})</span>, 22K most likely: <b><span data-blo="{c}">{inr(lo)}</span> – <span data-bhi="{c}">{inr(hi)}</span></b></div>
+<div class="hs tm"><span class="tmrl">{next_label(d)}</span>, 22K most likely: <b>{tr(city, 0, "22k", rg)} – {tr(city, 1, "22k", rg)}</b></div>
 <div class="hn">How: our market rate at 9:30 AM + {prem * 100:.2f}% margin ({esc(basis)}).{ask}</div>{board_record(d, city, label)}</div>"""
-    return html_, (label, lo, hi, city)
+    return html_, rg
+
+
+def calculator():
+    """What a piece of jewellery costs at the shop rate shown above. All in the browser."""
+    places = "".join(f'<option value="{esc(c)}">{esc(label)}</option>' for c, _, label in board.PLACES)
+    karats = "".join(f'<option value="{k}">{k.upper()}</option>' for k in ("22k", "24k", "18k"))
+    return f"""<h2>Jewellery cost calculator</h2>
+<form class="card calc" id="calc" autocomplete="off">
+<div class="cin"><label>Shop rate<select id="cp">{places}</select></label>
+<label>Purity<select id="ck">{karats}</select></label>
+<label>Weight (grams)<input id="cw" type="number" inputmode="decimal" min="0" step="any" value="8"></label>
+<label>Making charge<span class="cm"><input id="cm" type="number" inputmode="decimal" min="0" step="any" value="10"><select id="cu" aria-label="Making charge unit"><option value="pct">% of gold</option><option value="g">₹ per gram</option></select></span></label></div>
+<div class="cq"><button type="button" data-w="1">1 g</button><button type="button" data-w="8">8 g (1 sovereign)</button><button type="button" data-w="10">10 g</button><button type="button" data-w="50">50 g</button></div>
+<div class="why" aria-live="polite"><div>Rate used</div><div id="crate"></div><div>Gold value</div><div id="cg">–</div><div>Making charge</div><div id="cmk">–</div><div>GST (3% of gold + making)</div><div id="ct">–</div><div class="total">Approximate bill</div><div class="total" id="ctot">–</div></div>
+<p class="note" style="margin-bottom:0">10% making is only an example: ask the shop for theirs, including any wastage. Stones, the hallmarking fee and discounts are not included.</p></form>"""
 
 
 def live_box(d):
@@ -603,12 +655,12 @@ def live_box(d):
         f'<span class="lc" data-lc="{k}"></span></div>' for k in ("22k", "24k", "18k"))
     usd = f"${lp['usd_oz']:,.2f}" if lp.get("usd_oz") else ""
     return f"""<aside class="live" id="live" aria-live="polite">
-<div class="lh"><span class="ldot" id="ldot"></span><b>Live market price</b></div><div class="lt" id="lt">at {updated_ist(d['generated_at_utc'])}</div>
+<div class="lh"><span class="ldot" id="ldot"></span><b>Live gold value (not the shop rate)</b></div><div class="lt" id="lt">at {updated_ist(d['generated_at_utc'])}</div>
 {rows}
 <svg class="spark" id="spark" viewBox="0 0 260 60" preserveAspectRatio="none" aria-hidden="true"></svg>
 <div class="lm" id="lrange"></div>
 <div class="lm">World gold <b id="lusd">{usd}</b> <span id="lpct"></span> · USD/INR <span id="lfx">{d['inputs']['usd_inr']:.2f}</span></div>
-<div class="lm">Per gram, <span class="gstlabel">before GST</span> and before the shop margin (the board rates below add it); change since the <span id="lref">previous close</span>. Updates every 30 s.</div>
+<div class="lm">World price in rupees per gram, <span class="gstlabel">before GST</span> and before the shop's margin, so shops charge more. Change since the <span id="lref">previous close</span>. Updates every 30 s.</div>
 </aside>"""
 
 
@@ -640,13 +692,9 @@ def home(d):
     lead = ("Gold barely moved." if abs(mv["change_24k_10g"]) < 50 else
             f"Gold {'rose' if mv['change_24k_10g'] > 0 else 'fell'} mainly because of the {biggest[0].split(' (')[0].lower()}.")
 
-    fcs = "".join(f"""<div class="rate"><div class="k">{name}</div>
-<div class="v" style="font-size:20px">{both(inr(fc['likely_low'][k]['with_gst_1g']), inr(fc['likely_low'][k]['ex_gst_1g']), live=lv(fc['likely_low'][k]['ex_gst_1g']))} – {both(inr(fc['likely_high'][k]['with_gst_1g']), inr(fc['likely_high'][k]['ex_gst_1g']), live=lv(fc['likely_high'][k]['ex_gst_1g']))}</div>
-<div class="sub">per gram, <span class="gstlabel">before GST</span></div>
-<div class="sub wide">Wider range: {both(inr(fc['low'][k]['with_gst_1g']), inr(fc['low'][k]['ex_gst_1g']), live=lv(fc['low'][k]['ex_gst_1g']))} – {both(inr(fc['high'][k]['with_gst_1g']), inr(fc['high'][k]['ex_gst_1g']), live=lv(fc['high'][k]['ex_gst_1g']))}</div></div>""" for k, name, _ in KARATS)
     bt = d["backtest"]
     sc = d["scorecard"]
-    live = (f"Live record so far: wider range held {sc['inside']} of {sc['scored']} days"
+    live = (f"Full-day forecasts so far (market rate): wider range held {sc['inside']} of {sc['scored']} days"
             + (f", main range {sc['inside_likely']} of {sc['scored_likely']}." if sc.get("scored_likely") else ".")
             if sc["scored"]
             else "Live tracking starts with this forecast; results appear on this page from the next update.")
@@ -655,61 +703,65 @@ def home(d):
     drv = []
     for c in d["drivers"]:
         tag, cls = labels[c["push"]]
-        v = 0.0 if abs(c["change_7d"]) < 0.05 else c["change_7d"]
-        chg = f"{v:+.2f} {c['unit']}" if c["unit"] == "pts" else (f"{v:+.1f}%" if v else "0.0%")
+        v, dp = c["change_7d"], 2 if c["unit"] == "pts" else 1
+        v = round(v, dp) or 0.0  # shown to the same precision the up/down tag is decided on
+        chg = (f"{v:+.{dp}f}" if v else f"{v:.{dp}f}") + (" pts" if dp == 2 else "%")
         drv.append(f"""<div class="drv"><div class="top"><span>{esc(c['label'])}</span><span class="tag {cls}">{tag}</span></div>
 <p>{chg} over the past week (data to {day(c['as_of'], '%-d %b')}). {esc(c['why'])}</p></div>""")
 
     inputs = d["inputs"]
-    boxes, board_ranges = [], []
+    boxes, main_rg = [], None
     for n, (city, state, label) in enumerate(board.PLACES):
         h, rng = board_box(d, city, state, label, main=(n == 0))
         boxes.append(h)
-        if rng:
-            board_ranges.append(rng)
+        if n == 0:
+            main_rg = rng
     hero = "".join(boxes)
-    board_fc = ("<p class=\"note\"><b>Board rates tomorrow</b> (22K, before GST, main range): "
-                + " · ".join(f'{esc(lb)} <span data-blo="{esc(c)}">{inr(lo)}</span> – <span data-bhi="{esc(c)}">{inr(hi)}</span>'
-                             for lb, lo, hi, c in board_ranges)
-                + ". Tomorrow's board is set from the gold price at 9:30 AM, so this range is sized to the trading "
-                  "time left until then: it narrows through the evening and night." + range_record(d) + "</p>") if board_ranges else ""
+    ms = [v["premium"] for v in (d.get("board_premiums_next") or d.get("board_premiums") or {}).values()]
+    margin_txt = f", about {sum(ms) / len(ms) * 100:.1f}% lately" if ms else ""
+    fcs = "".join(f"""<div class="rate"><div class="k">{name}</div>
+<div class="v" style="font-size:20px">{tr(CITY, 0, k, main_rg)} – {tr(CITY, 1, k, main_rg)}</div>
+<div class="sub">shop rate per gram, before GST</div>
+<div class="sub wide">Wider range: {tr(CITY, 2, k, main_rg)} – {tr(CITY, 3, k, main_rg)}</div></div>"""
+                  for k, name, _ in KARATS) if main_rg else ""
     body = f"""
 <div class="top"><div><h1>Gold rate in {CITY} today</h1>
 <p class="asof">For <span id="pday">{day(d['base_date'])}</span>, <span id="upd">updated {updated_ist(d['generated_at_utc'])}</span>. The page follows the live world gold price while it is open.</p></div>
 {live_box(d)}</div>
 {hero}
-<h2>Market rate (same across India)</h2>
-<p class="note" style="margin-top:-4px">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.
-Shop boards (GRT, Khazana and others) show this plus their association's margin, about 1.8% lately: those are the board-rate figures above.</p>
+{calculator()}
+<details class="more"><summary>Gold's value before the shop's margin (same across India)</summary>
+<p class="note" style="margin-top:0">What gold costs at today's world price, rupee rate and import duty, before any jeweller's margin.
+Shop boards (GRT, Khazana and others) show this plus their margin{margin_txt}: those are the board rates above.</p>
 <div class="toggle"><button data-gst="ex" class="on">Before GST (as on jewellers' boards)</button><button data-gst="with">With 3% GST</button></div>
-<div class="rates">{''.join(cards)}</div>
+<div class="rates">{''.join(cards)}</div></details>
 
 <h2>Why it moved <span id="whyl">since {day(mv['compared_to'], '%a %-d %b')}</span></h2>
 <div class="card"><p style="margin-top:0" id="lead">{esc(lead)}</p><div class="why" id="why">{why}</div>
 <p class="note">Inputs: rupee {inputs['usd_inr']:.2f} per dollar ({esc(fx_label(inputs['fx_source']))}); import duty {inputs['duty_pct']:g}% on the {esc(inputs['duty_basis'])}{f" of ${inputs['tariff_usd_10g']:,.0f} per 10 g" if inputs['tariff_usd_10g'] else ""}.</p></div>
 
-<h2><span class="tmrl">Next trading day ({day(fc['target_date'], '%a %-d %b')})</span>: likely range</h2>
+<h2><span class="tmrl">{next_label(d)}</span>: likely shop rate in {CITY}</h2>
 <div class="fc">{fcs}</div>
-{board_fc}
-<p class="note">The main range is where the next day's rate is most likely to land: about 1 day in 2 (it held {bt['inr_band50_coverage'] * 100:.0f}% of {bt['inr_band80_days']} past days).
+<p class="note">The next rate is set from the gold price at 9:30 AM, so the range narrows through the evening and night as less time is left. {range_record(d)}</p>
+<p class="note">The main range is where the rate is most likely to land: about 1 day in 2 (tested on full-day moves of the market rate, it held {bt['inr_band50_coverage'] * 100:.0f}% of {bt['inr_band80_days']} past days).
 The wider range catches it about 8 times in 10 (held {bt['inr_band80_coverage'] * 100:.0f}%).
 How much gold really moves: over the last {bt['move22_days']} trading days the 22K rate changed by about {inr(bt['move22_median_1g'])} a day (median), and by ₹10 or less on only {bt['move22_within10_share'] * 100:.0f}% of days.
 So no one can call tomorrow to the rupee; a range is the honest answer. What we can pin down closely is <b>today's</b> board rate, before shops announce it (see the track records above).
-We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend. {live}</p>
+We do not predict up or down: in the same test no model beat simply guessing, so we won't pretend; the range is centred on today's price. {live}</p>
 
 <h2>What's pushing gold this week</h2>
 <div class="drivers">{''.join(drv)}</div>
 <p class="note">Each factor's usual effect on gold, not a guarantee: these relationships hold over months and often break on any single day.</p>
 
 <h2>Last 12 months</h2>
-<div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">24K per gram with GST. The bar at the right is the next-day range.</p></div>
+<div class="card">{price_chart(d)}<p class="note" style="margin-bottom:0">24K per gram with GST. The bar at the right is the next day's range for that market rate.</p></div>
 """
     lp = d.get("live_params") or {}
     gk = {"L0": _L0[0], "base_date": d["base_date"], "duty": lp.get("duty_pct", inputs["duty_pct"]),
-          "tariff": lp.get("tariff_usd_10g", inputs["tariff_usd_10g"]), "prev24": prev["24k"]["ex_gst_1g"],
-          "rupee": mv["from_rupee"] / 10, "dutychg": mv["from_duty"] / 10,
+          "tariff": lp.get("tariff_usd_10g", inputs["tariff_usd_10g"]), "dutychg": mv["from_duty"] / 10,
           "prem": {c: v["premium"] for c, v in (d.get("board_premiums") or {}).items()},
-          "rlo": fc["likely_low"]["24k"]["ex_gst_1g"] / _L0[0], "rhi": fc["likely_high"]["24k"]["ex_gst_1g"] / _L0[0],
+          "premNext": {c: v["premium"] for c, v in (d.get("board_premiums_next") or {}).items()},
+          "premDay": d.get("board_margin_day"), "mfx": d.get("board_morning_fx") or {}, "zq80": lp.get("zq80"),
           "sig": lp.get("sigma"), "zq50": lp.get("zq50"), "shift": lp.get("target_shift", 1),
           "mornings": d.get("board_mornings") or {}, "pub": d.get("board_published") or {}}
     body += f"<script>window.GK={json.dumps(gk)};</script>"
@@ -727,7 +779,7 @@ def how(d):
 <p><b>24K per 10 g</b> = world gold price per ounce ÷ 31.1035 × 10 × rupees per dollar + import duty.<br>
 <b>Import duty</b> is 15%, charged on a value the government fixes about every two weeks (CBIC "tariff value"). We read each new notification automatically.<br>
 <b>22K</b> = 24K × 0.916 &nbsp; <b>18K</b> = 24K × 0.750 &nbsp; <b>GST</b> = 3% on top.</p>
-<p class="note">This is the market rate before any jeweller's margin. Jewellers' board rates are typically 1–3% higher (local association rate, hallmarking, transport), and GST and making charges are added on the bill.</p></div>
+<p class="note">This is the market rate before any jeweller's margin. Jewellers' board rates are typically 1–3% higher (about 1.4–1.9% at the shops we followed in December 2026: local association rate, hallmarking, transport), and GST and making charges are added on the bill.</p></div>
 <h2>Why it moved</h2>
 <div class="card"><p style="margin:0">Each day's change is split into three parts that always add up: the world gold price, the rupee, and import duty. We recompute the full price changing one input at a time. When the latest official rupee rate is a few days old, we say so.</p></div>
 <h2>The forecast</h2>
@@ -738,7 +790,7 @@ def how(d):
 <tr><td>Same range method on the world gold price in dollars</td><td>held {bt['band80_coverage_empirical'] * 100:.1f}%</td></tr>
 <tr><td>Up/down model, right</td><td>{bt['accuracy_model'] * 100:.1f}%</td></tr>
 <tr><td>Always guessing "up", right</td><td>{bt['accuracy_always_up'] * 100:.1f}%</td></tr></table>
-<p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened.</p></div>
+<p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened. The range is centred on the current price: we add no lean up or down.</p></div>
 <h2>Sources</h2>
 <div class="card"><p style="margin:0">World gold: xaus.com. Rupee rate, US interest rates, inflation expectations, dollar index, oil, VIX: FRED (Federal Reserve Bank of St. Louis). Trader positions: US CFTC. Import duty and tariff values: CBIC notifications. All free and public; our computed rates are open data.</p></div>
 """

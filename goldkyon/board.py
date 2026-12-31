@@ -175,12 +175,57 @@ def load_snapshots():
                  "r24": float(r["24k_ex_gst_10g"]) / 10} for r in csv.DictReader(f)]
 
 
+MARGIN_LOG = ROOT / "data" / "board_margin_log.csv"
+MARGIN_FIELDS = ["run_at_utc", "board_day", "city", "margin", "margin_next"]
+
+
+def ist_date(now):
+    return (now + dt.timedelta(hours=5, minutes=30)).date().isoformat()
+
+
+def log_margins(now, today, following):
+    """Record the margins a build puts on the page: `margin` applies to board days up to today,
+    `margin_next` to later ones. This is the evidence the accuracy record is scored from."""
+    new = not MARGIN_LOG.exists()
+    with open(MARGIN_LOG, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=MARGIN_FIELDS)
+        if new:
+            w.writeheader()
+        for city in today:
+            w.writerow({"run_at_utc": now.isoformat(timespec="seconds"), "board_day": ist_date(now), "city": city,
+                        "margin": today[city]["premium"], "margin_next": following.get(city, today[city])["premium"]})
+
+
+def load_margin_log():
+    if not MARGIN_LOG.exists():
+        return []
+    with open(MARGIN_LOG, newline="") as f:
+        return sorted(csv.DictReader(f), key=lambda r: r["run_at_utc"])
+
+
+def margin_in_force(log, city, day):
+    """The margin the page was using for `city` at 09:30 IST on `day`: from the last build before it."""
+    cut = dt.datetime.fromisoformat(day).replace(hour=SET_UTC[0], minute=SET_UTC[1], tzinfo=dt.timezone.utc)
+    rows = [r for r in log if r["city"] == city and _ts(r["run_at_utc"]) < cut]
+    if not rows:
+        return None
+    return float(rows[-1]["margin" if day <= rows[-1]["board_day"] else "margin_next"])
+
+
 def load_mornings():
     """date -> our 24K before-GST rate per gram at 09:30 IST that day."""
     if not MORNING.exists():
         return {}
     with open(MORNING) as f:
         return {r["date"]: float(r["r24_ex_gst_1g"]) for r in csv.DictReader(f)}
+
+
+def load_morning_fx():
+    """date -> the rupee rate used for that morning's rate."""
+    if not MORNING.exists():
+        return {}
+    with open(MORNING) as f:
+        return {r["date"]: float(r["usd_inr"]) for r in csv.DictReader(f)}
 
 
 def price_at_set(day, points):
@@ -361,8 +406,11 @@ def read_log():
 def scorecard(city=CITY, reports=None, mornings=None):
     """Our 09:30 IST estimate vs the board rate announced that day (22K), for every day both exist.
 
-    The estimate for a day uses only the 09:30 IST price and reports from EARLIER days, so it is
-    exactly what the page showed that morning, before the shops announced."""
+    The estimate = that day's 09:30 IST market rate x the margin the page really held that morning
+    (MARGIN_LOG: written by every build; rows before 1 Jan 2027 were recovered from the site's git
+    history). Days with no build on record beforehand are not scored. Only without any log (tests, a
+    fresh clone) is the margin recomputed from earlier days' reports."""
+    log = load_margin_log() if reports is None else []
     reports = reports if reports is not None else load_reports()
     mornings = load_mornings() if mornings is None else mornings
     entries = []
@@ -373,11 +421,15 @@ def scorecard(city=CITY, reports=None, mornings=None):
     for day, rs in sorted(by_day.items()):
         if day not in mornings:
             continue
-        pb = premium(reports, before=day, city=city, mornings=mornings,
-                     state=next((s for c, s, _ in PLACES if c == city), CITY_STATE))
-        if not pb:
+        if log:
+            m = margin_in_force(log, city, day)
+        else:
+            pb = premium(reports, before=day, city=city, mornings=mornings,
+                         state=next((s for c, s, _ in PLACES if c == city), CITY_STATE))
+            m = pb and pb[0]
+        if m is None:
             continue
-        est = round(mornings[day] * PURITY["22k"] * (1 + pb[0]) / 5) * 5
+        est = board_karats(mornings[day], m)["22k"]
         actual = statistics.median(float(r["board_rate_1g_ex_gst"]) for r in rs)
         entries.append({"date": day, "karat": "22k", "estimate": est, "board": round(actual),
                         "diff": round(est - actual), "source": ", ".join(sorted({r.get("reported_by", "") for r in rs}))})
@@ -392,7 +444,7 @@ def scorecard(city=CITY, reports=None, mornings=None):
 def checks(now, readings, mornings=None, reports=None):
     """Problems a human must see (they become a GitHub issue): the site checks itself every run."""
     mornings = load_mornings() if mornings is None else mornings
-    reports = reports if reports is not None else load_reports()
+    given, reports = reports, reports if reports is not None else load_reports()
     out = []
     if not readings:
         out.append("Could not read the board rate from grtjewels.com or khazanajewellery.com "
@@ -406,7 +458,7 @@ def checks(now, readings, mornings=None, reports=None):
         if pb and not (MARGIN_SANE[0] <= pb[0] <= MARGIN_SANE[1]):
             out.append(f"{label}: margin {pb[0] * 100:.2f}% is outside the usual "
                        f"{MARGIN_SANE[0] * 100:.1f}-{MARGIN_SANE[1] * 100:.1f}%: check the reports.")
-        sc = scorecard(city, reports, mornings)
+        sc = scorecard(city, given, mornings)
         for e in sc["entries"]:
             if e["date"] == board_day(now) and abs(e["diff"]) > ALERT_INR:
                 out.append(f"{label} {e['date']}: our 09:30 estimate {e['estimate']} vs announced {e['board']} "
@@ -437,7 +489,11 @@ RANGE_LOG = ROOT / "data" / "board_range_log.csv"
 RANGE_FIELDS = ["run_at_utc", "target_date", "trading_hours", "frac", "r24_now_1g", "lo24_1g", "hi24_1g"]
 TRADING_HOURS_PER_DAY = 23.0
 MIN_FRAC, MAX_FRAC = 0.25, 2.0
-RANGE_ALERT_MIN_RUNS, RANGE_ALERT_MIN_DAYS, RANGE_ALERT_SHARE = 20, 10, 0.30
+# Added when a weekend lies before the next setting: news over two shut days moves the reopening
+# price. An assumption, not a fit (we have no Friday-close-to-Monday-09:30 history yet): on 26-28 Dec
+# 2026 the range without it was +/-Rs 48 on 22K and the price moved Rs 130.
+WEEKEND_FRAC = 0.25
+RANGE_ALERT_MIN_DAYS, RANGE_ALERT_SHARE = 14, 0.25
 
 
 def gold_trading(t):
@@ -469,12 +525,14 @@ def next_board_target(now):
 def range_frac(now):
     """(trading hours until the next board setting, share of a trading day used to size the range)."""
     _, target = next_board_target(now)
-    step, t, hours = dt.timedelta(minutes=15), now, 0.0
+    step, t, hours, weekend = dt.timedelta(minutes=15), now, 0.0, False
     while t < target:
         if gold_trading(t):
             hours += 0.25
+        weekend = weekend or t.weekday() == 6
         t += step
-    return hours, min(MAX_FRAC, max(MIN_FRAC, hours / TRADING_HOURS_PER_DAY))
+    frac = hours / TRADING_HOURS_PER_DAY + (WEEKEND_FRAC if weekend else 0)
+    return hours, min(MAX_FRAC, max(MIN_FRAC, frac))
 
 
 def board_range(r24_now, sig, zq50, shift, frac):
@@ -499,23 +557,31 @@ def log_range(now, r24_now, sig, zq50, shift):
     return lo, hi
 
 
-def range_scorecard(mornings=None, last_days=14):
-    """How often the logged range held the 09:30 IST rate it was for (target should be ~50%)."""
-    mornings = load_mornings() if mornings is None else mornings
+def range_scorecard(last_days=14, published=None, city="Chennai"):
+    """How often tomorrow's 22K range held the rate the shops then published (should be ~half).
+
+    One check per board day: the last range logged before 09:30 IST while gold still had trading time
+    left, turned into a 22K board range with the margin the page used then."""
+    published = published_by_day(days=60).get(city, {}) if published is None else published
+    none = {"inside": 0, "days": 0}
     if not RANGE_LOG.exists():
-        return {"runs": 0, "inside": 0, "days": 0}
+        return none
     with open(RANGE_LOG, newline="") as f:
-        rows = [r for r in csv.DictReader(f) if r["target_date"] in mornings]
-    days = sorted({r["target_date"] for r in rows})[-last_days:]
-    rows = [r for r in rows if r["target_date"] in days]
-    inside = sum(float(r["lo24_1g"]) <= mornings[r["target_date"]] <= float(r["hi24_1g"]) for r in rows)
-    return {"runs": len(rows), "inside": inside, "days": len(days),
-            "share": round(inside / len(rows), 3) if rows else None}
+        last = {r["target_date"]: r for r in csv.DictReader(f)
+                if r["target_date"] in published and float(r["trading_hours"]) > 0}
+    log, inside, days = load_margin_log(), 0, 0
+    for day, r in sorted(last.items())[-last_days:]:
+        m = margin_in_force(log, city, day)
+        if m is None:
+            continue
+        lo, hi = (round(float(r[k]) * PURITY["22k"] * (1 + m) / 5) * 5 for k in ("lo24_1g", "hi24_1g"))
+        days += 1
+        inside += lo <= published[day] <= hi
+    return {"inside": inside, "days": days, "share": round(inside / days, 3) if days else None}
 
 
 def range_checks(score):
-    if (score["runs"] >= RANGE_ALERT_MIN_RUNS and score["days"] >= RANGE_ALERT_MIN_DAYS
-            and score["share"] < RANGE_ALERT_SHARE):
-        return [f"Tomorrow's board range held the 09:30 IST rate on only {score['inside']} of {score['runs']} "
-                f"runs over {score['days']} days (should be about half): the time-scaled range is too narrow."]
+    if score["days"] >= RANGE_ALERT_MIN_DAYS and score["share"] < RANGE_ALERT_SHARE:
+        return [f"Tomorrow's 22K range held the published rate on only {score['inside']} of {score['days']} days "
+                f"(should be about half): the range is too narrow."]
     return []

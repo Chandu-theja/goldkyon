@@ -158,6 +158,7 @@ It calls GitHub's `workflow_dispatch` with input `slot`.
 
 | File | What | Who writes it |
 |---|---|---|
+| `data/board_margin_log.csv` | Margins each build put on the page; the accuracy record is scored from it | Every GitHub run |
 | `data/forecast_log.csv` | Next-day main and wider ranges | Evening scheduled run, first per day |
 | `data/published_rates.csv` | The rate and inputs each scheduled run published | Every scheduled run |
 | `data/board_estimate_log.csv` | 9 AM board-rate estimate per place (Tirupati; GRT & Khazana Chennai), 22K/24K/18K | Morning scheduled run, first per day; uses only reports from earlier days |
@@ -228,14 +229,16 @@ is sized to the gold trading hours left until then: `zq50 × sigma × √(hours/
 [0.25, 2]. Gold trading hours = COMEX/Globex (closed Fri 22:00–Sun 23:00 UTC, daily 22–23 UTC break;
 exchange holidays are not modelled, which only makes the range wider). Python `board.range_frac` /
 `board_range` and page JS `rangeFrac` must stay identical (tests/test_board_range.py checks).
-Every run logs to `data/board_range_log.csv`; `range_scorecard` scores against `morning_rates.csv`;
-`range_checks` alerts when fewer than 30% hold after 20+ checks. Untested at launch (8 days of 09:30
+Every run logs to `data/board_range_log.csv`; `range_scorecard` scores the last range before each
+morning against the published 22K (one check a day); `range_checks` alerts below 25% after 14 days.
+Since 12-31 the range is centred on the current price and `WEEKEND_FRAC` (0.25 day) is added when a
+Sunday lies in between: an assumption to revisit once there are 10+ weekends. Untested at launch (8 days of 09:30
 prices): watch the scorecard; if it runs well under 50%, raise MIN_FRAC or drop the scaling.
 
 ### Published board rates (since 2026-12-24)
 `api/board.js` (CDN 5 min) returns Lalithaa AP/TN (22K, 24K, `set_ist`), GRT (22/24/18K) and Khazana
 (22K). Page `pubFor()` shows the published rate for a box once its board day's rate is out: Tirupati
-<- Lalithaa AP; Chennai <- GRT (only if it equals Lalithaa TN's dated rate, or after 13:00 IST), else
+<- Lalithaa AP; Chennai <- GRT (only if it equals Lalithaa TN's dated rate, or has changed from the last posted one), else
 Lalithaa TN. Our estimate is shown before publication, labelled "estimated". The pipeline reads the
 same sources (`shopboards.read_all`) into `data/board_observed.csv` (sources lalithaa-ap -> Tirupati,
 lalithaa-tn -> Chennai). Terms review 24 Dec 2026: no logos/markup, name shops in plain text, do not

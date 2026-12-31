@@ -11,12 +11,14 @@ UTC = dt.timezone.utc
 class TestSelfCheck(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        self._mlog, B.MARGIN_LOG = B.MARGIN_LOG, Path(self.tmp.name) / "margins.csv"
         self._p = B.LOG, B.MORNING, B.OBSERVED, B.REPORTS
         d = Path(self.tmp.name)
         B.LOG, B.MORNING, B.OBSERVED, B.REPORTS = d / "l.csv", d / "m.csv", d / "o.csv", d / "r.csv"
 
     def tearDown(self):
         B.LOG, B.MORNING, B.OBSERVED, B.REPORTS = self._p
+        B.MARGIN_LOG = self._mlog
         self.tmp.cleanup()
 
     def test_board_day(self):

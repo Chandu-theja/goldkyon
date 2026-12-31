@@ -33,7 +33,7 @@ PUBLISHED = ROOT / "data" / "published_rates.csv"
 PUB_FIELDS = ["base_date", "run_at_utc", "usd_oz", "usd_inr", "duty_pct", "tariff_usd_10g",
               "world_value_inr_10g", "24k_ex_gst_10g"]
 OUT = ROOT / "data" / "exports" / "latest.json"
-MODEL_VERSION = "range-ewma-v2"  # v2 adds the 50% "most likely" range
+MODEL_VERSION = "range-ewma-v3"  # v2 adds the 50% "most likely" range
 LOG_FIELDS = ["run_at_utc", "model_version", "base_date", "target_date", "base_24k_ex_gst_10g",
               "low_24k_ex_gst_10g", "high_24k_ex_gst_10g", "sigma_pct",
               "likely_low_24k_ex_gst_10g", "likely_high_24k_ex_gst_10g"]
@@ -132,18 +132,19 @@ def append_log(entry):
     return True
 
 
-def scorecard():
+def scorecard(finals=None):
+    """Past forecasts vs what happened. finals: {date: final 24K rate per 10 g}; days without one
+    (market holidays, today) are not scored."""
+    finals = finals or {}
     if not LOG.exists():
         return {"scored": 0, "inside": 0, "entries": []}
     with open(LOG) as f:
         rows = list(csv.DictReader(f))
-    by_base = {r["base_date"]: r for r in rows}
     entries = []
     for r in rows:
-        nxt = by_base.get(r["target_date"])
-        if not nxt:
+        actual = finals.get(r["target_date"])
+        if not actual:
             continue
-        actual = float(nxt["base_24k_ex_gst_10g"])
         lo, hi = float(r["low_24k_ex_gst_10g"]), float(r["high_24k_ex_gst_10g"])
         e = {"target_date": r["target_date"], "low": lo, "high": hi, "actual": actual,
              "inside": lo <= actual <= hi}
@@ -289,6 +290,13 @@ def main():
                     if scheduled and not evening and board.SET_UTC[0] <= now_utc.hour < board.LOG_BEFORE_UTC_HOUR
                     and now_utc.weekday() != 6 else [])
 
+    margin_now = dt.datetime.fromisoformat(entry["run_at_utc"])
+    margin_day = board.ist_date(margin_now)
+    prem_today = board.premiums(board.load_reports(), before=margin_day)
+    prem_next = board.premiums(board.load_reports())
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        board.log_margins(margin_now, prem_today, prem_next)
+
     history = [{"date": r["date"], "k24_with_gst_1g": round(r["24k_with_gst_10g"] / 10, 2)}
                for r in rates if r["date"] >= M._shift(base_date, -366)]
     out = {
@@ -305,13 +313,16 @@ def main():
                      "sigma_pct": entry["sigma_pct"], "logged": logged},
         "drivers": driver_cards(drivers, base_date),
         "backtest": stats,
-        "scorecard": scorecard(),
+        "scorecard": scorecard({r["date"]: r["24k_ex_gst_10g"] for r in rates[:-1]}),
         "board_scorecards": board.scorecards(),
         "board_range_score": board.range_scorecard(),
-        "board_premiums": board.premiums(board.load_reports(), before=base_date),
+        # margins: `board_premiums` for board days up to board_margin_day (today, IST; excludes today's
+        # reading so today's estimate stays put), `board_premiums_next` for later days
+        "board_premiums": prem_today, "board_premiums_next": prem_next, "board_margin_day": margin_day,
         # latest reading of each shop's published 22K per board day (for 'vs yesterday' once published)
         "board_published": board.published_by_day(),
         "board_mornings": dict(sorted(board.load_mornings().items())[-7:]),
+        "board_morning_fx": dict(sorted(board.load_morning_fx().items())[-7:]),
         # what the page needs to recompute today's rates and tomorrow's ranges from the live price
         "live_params": {"duty_pct": latest["duty_pct"], "tariff_usd_10g": latest["tariff_usd_10g"],
                         "usd_inr": latest["usd_inr"], "usd_oz": latest["usd_oz"],

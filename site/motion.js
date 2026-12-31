@@ -60,7 +60,7 @@
       });
     }
     // Blocks slide up in batches.
-    var items = g.utils.toArray("main > .hero, main > .card, main > .note, main > .toggle, .rates > *, .fc > *, .drivers > *");
+    var items = g.utils.toArray("main > .hero, main > .card, main > .note, .fc > *, .drivers > *");
     g.set(items, { y: 40, autoAlpha: 0 });
     ST.batch(items, { start: "top 92%", once: true,
       onEnter: function (b) { g.to(b, { y: 0, autoAlpha: 1, duration: 0.85, ease: "power3.out", stagger: 0.09, overwrite: "auto" }); } });

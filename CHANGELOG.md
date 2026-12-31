@@ -3,6 +3,31 @@
 All notable changes to GoldKyon. Newest first. Data commits (`data: build …`) are
 not listed. Project overview and open work: [`docs/PROJECT.md`](docs/PROJECT.md).
 
+## 2026-12-31
+
+### Changed: honest accuracy record, no old rate shown as today's, one range for tomorrow
+Reviewed by three agents (visitor test, accuracy audit, sources) plus a backtest of the ranges.
+- **Holidays**: an undated shop page still showing the previous rate is never "published today" (page) nor
+  recorded as today's (pipeline). GRT counts only if it equals Lalithaa's rate dated today or has changed.
+  From 13:00 with nothing new, the box says "last posted <day>". 26 Dec's GRT/Khazana readings no longer count.
+- **Feeds are independent**: published rates show even when the live gold price is down.
+- **Accuracy record** scored with the margin the page really held at 09:30 (`data/board_margin_log.csv`, one row
+  per build; earlier rows recovered from git). Tirupati is 4 of 6 days within Rs 30 (typical gap Rs 25), not
+  5 of 6 (Rs 12); Chennai 10 of 11 (Rs 20).
+- **Fresher margin**: days after a build use a margin that includes that build's own reading (it lagged a day).
+- **Tomorrow's range**: centred (it leaned about Rs 20 up although we predict no direction; over 2024-26 this
+  scores slightly worse, since mid-Jan 2026 slightly better), and a quarter-day wider over weekends (an
+  assumption). Scored once a day against the published 22K: 1 of 5 days so far, with the old method.
+- **Full-day forecast record** compares with the final rate, not the next run's provisional one, and no longer
+  skips days: main range 6 of 10 (was shown as 8 of 9).
+- **"Change" has one baseline** (previous close with that day's rupee rate), and the rupee's part is live.
+- **Fewer competing figures**: forecast cards are now shop rates matching the box; market-rate cards are in a
+  closed section; on phones the shop rate comes before the live box, now titled "not the shop rate".
+- **New: jewellery cost calculator** (shop rate, purity, weight, making in % or Rs/g, GST 3% of gold + making per
+  the GST Council's gems and jewellery FAQ, Q7).
+- Fixed labels: "+0.00 pushing down", hardcoded 1.8% margin, Lalithaa's time credited to GRT, "live" rupee rate
+  (it updates once a day).
+
 ## 2026-12-24
 
 ### Changed: the page shows the rate the jewellers actually published

@@ -176,10 +176,10 @@ class Model:
         self.w = w
         self.base_rate = statistics.fmean(y)
         # standardised gold moves for the empirical band quantiles
-        z = sorted(r["target_ret"] / math.sqrt(r["ewma_var"]) for r in rows
-                   if r["ewma_var"] and r["target_ret"] is not None)
-        self.zq = (_quantile(z, BAND[0]), _quantile(z, BAND[1]))
-        self.zq50 = (_quantile(z, BAND50[0]), _quantile(z, BAND50[1]))
+        z = [r["target_ret"] / math.sqrt(r["ewma_var"]) for r in rows
+             if r["ewma_var"] and r["target_ret"] is not None]
+        self.zq = _centred(z, BAND)
+        self.zq50 = _centred(z, BAND50)
         return self
 
     def contributions(self, row):
@@ -188,6 +188,17 @@ class Model:
 
     def p_up(self, row):
         return _sigmoid(self.w[0] + sum(self.contributions(row).values()))
+
+
+def _centred(values, band):
+    """Range quantiles centred on no change: +/- the size of move that covers the band's share.
+
+    Until 31 Dec 2026 the two ends were separate quantiles, which had learned the 2024-25 rally and
+    leaned about Rs 20 upward on 22K although the site says it does not predict direction. (Tested
+    11 Jan 2024 - 31 Dec 2026: interval score slightly worse overall, 3.247 vs 3.222, slightly
+    better since mid-Jan 2026; coverage 50% either way. Centred to match what the page claims.)"""
+    m = _quantile(sorted(abs(v) for v in values), band[1] - band[0])
+    return -m, m
 
 
 def _quantile(sorted_vals, q):
@@ -257,9 +268,7 @@ def backtest_inr(rates, start="2024-01-11", band=None):
     for a, b in zip(rates, rates[1:]):
         if vg is not None and vf is not None and a["date"] >= start and len(zs) > 250 \
                 and b["date"] not in SPLICE_DATES:
-            zs_sorted = sorted(zs)
-            lo_q, hi_q = band or BAND
-            zlo, zhi = _quantile(zs_sorted, lo_q), _quantile(zs_sorted, hi_q)
+            zlo, zhi = _centred(zs, band or BAND)
             w = a["world_value_inr_10g"] / a["24k_ex_gst_10g"] if a["tariff_usd_10g"] else 1.0
             sig = math.sqrt(w * w * vg + vf)
             out = math.log(b["24k_ex_gst_10g"] / a["24k_ex_gst_10g"])

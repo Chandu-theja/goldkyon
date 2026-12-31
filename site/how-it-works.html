@@ -13,7 +13,7 @@
 <p><b>24K per 10 g</b> = world gold price per ounce ÷ 31.1035 × 10 × rupees per dollar + import duty.<br>
 <b>Import duty</b> is 15%, charged on a value the government fixes about every two weeks (CBIC "tariff value"). We read each new notification automatically.<br>
 <b>22K</b> = 24K × 0.916 &nbsp; <b>18K</b> = 24K × 0.750 &nbsp; <b>GST</b> = 3% on top.</p>
-<p class="note">This is the market rate before any jeweller's margin. Jewellers' board rates are typically 1–3% higher (local association rate, hallmarking, transport), and GST and making charges are added on the bill.</p></div>
+<p class="note">This is the market rate before any jeweller's margin. Jewellers' board rates are typically 1–3% higher (about 1.4–1.9% at the shops we followed in December 2026: local association rate, hallmarking, transport), and GST and making charges are added on the bill.</p></div>
 <h2>Why it moved</h2>
 <div class="card"><p style="margin:0">Each day's change is split into three parts that always add up: the world gold price, the rupee, and import duty. We recompute the full price changing one input at a time. When the latest official rupee rate is a few days old, we say so.</p></div>
 <h2>The forecast</h2>
@@ -24,7 +24,7 @@
 <tr><td>Same range method on the world gold price in dollars</td><td>held 80.5%</td></tr>
 <tr><td>Up/down model, right</td><td>51.9%</td></tr>
 <tr><td>Always guessing "up", right</td><td>55.5%</td></tr></table>
-<p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened.</p></div>
+<p class="note" style="margin-bottom:0">Because no up/down model beat guessing, we show only the range. Every published forecast is logged and scored against what happened. The range is centred on the current price: we add no lean up or down.</p></div>
 <h2>Sources</h2>
 <div class="card"><p style="margin:0">World gold: xaus.com. Rupee rate, US interest rates, inflation expectations, dollar index, oil, VIX: FRED (Federal Reserve Bank of St. Louis). Trader positions: US CFTC. Import duty and tariff values: CBIC notifications. All free and public; our computed rates are open data.</p></div>
 </main>
@@ -64,11 +64,19 @@ const goldOpen=ms=>{const t=new Date(ms),wd=t.getUTCDay(),h=t.getUTCHours(),md=(
  if(wd===6||(wd===5&&h>=brk)||(wd===0&&h<brk+1))return false;return h!==brk};
 function rangeFrac(now){const td=ist(now).toISOString().slice(0,10);
  const nd=nextBoardDay(dow(td)===0?addDay(td,-1):td),end=Date.parse(nd+'T04:00:00Z');
- let hrs=0;for(let t=now;t<end;t+=900000){if(goldOpen(t))hrs+=0.25}
- return Math.min(2,Math.max(0.25,hrs/23))}
-const rng=(now)=>{if(!g.sig||!g.zq50)return [g.rlo,g.rhi];const s=g.sig*Math.sqrt(rangeFrac(now));
- return [g.shift*Math.exp(g.zq50[0]*s),g.shift*Math.exp(g.zq50[1]*s)]};
+ // a weekend in between adds a quarter-day (board.WEEKEND_FRAC)
+ let hrs=0,wk=0;for(let t=now;t<end;t+=900000){if(goldOpen(t))hrs+=0.25;if(new Date(t).getUTCDay()===0)wk=0.25}
+ return Math.min(2,Math.max(0.25,hrs/23+wk))}
+const rng=(now,z)=>{const s=g.sig*Math.sqrt(rangeFrac(now));return [g.shift*Math.exp(z[0]*s),g.shift*Math.exp(z[1]*s)]};
+// shop margin for board day `d`: days after the last build's own day also use that day's reading
+const prem=(c,d)=>g.premDay&&g.premNext&&g.premNext[c]&&d>g.premDay?g.premNext[c]:g.prem[c];
 let lastL=null;
+// Previous close, valued with that day's rupee rate and duty: the one baseline for every 'change'.
+// rup = the part of the change since then that comes from the rupee (null when its rate is unknown).
+function base(r,now){const p=r.prev_close;if(!p)return null;
+ const d=Object.keys(g.mfx||{}).filter(x=>x<=p.date).sort().pop(),fx=d?g.mfx[d]:r.usd_inr;
+ const dut=ist(now).toISOString().slice(0,10)===g.base_date?g.dutychg:0,at=L24(p.usd_oz,fx);
+ return {ref:at-dut,rup:d?L24(p.usd_oz,r.usd_inr)-at:null,dut,date:p.date}}
 function setBoth(e,ex,f){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=gst()==='with'?e.dataset.with:e.dataset.ex}
 // world price the board for `day` was set from: last 5-minute recording at or before 04:00 UTC,
 // else (older than the 48 h of recordings) the last daily close before that day
@@ -113,17 +121,18 @@ function lastPosted(c,day,now){const p=ist(now),mins=p.getUTCHours()*60+p.getUTC
 const t12=hm=>{let [h,m]=hm.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM')};
 function boards(r,L,now){
  const p=ist(now),today=p.toISOString().slice(0,10),mins=p.getUTCHours()*60+p.getUTCMinutes();
+ const nd=nextBoardDay(dow(today)===0?addDay(today,-1):today);
  let day=today,note;
  if(dow(today)===0){day=addDay(today,-1);note='Sunday: shops keep Saturday’s rate (set 9:30 AM, '+dstr(day)+').'}
  else if(mins<570){day=prevBoardDay(today);note='Today’s rate is set around 9:30 AM. Showing the rate set '+dstr(day)+'.'}
  else note='Estimated from the gold price at 9:30 AM, when the rate is set; shops usually publish it by about 9:45 AM, and the published rate replaces this as soon as it is out.';
  const pd=r24At(day,r),pdy=r24At(prevBoardDay(day),r);
- for(const c in g.prem){const m=1+g.prem[c],P_=pubFor(c,day,now),est=pd?kar(r5(pd*.916*m)):null;
+ for(const c in g.prem){const m=1+prem(c,day),P_=pubFor(c,day,now),est=pd?kar(r5(pd*.916*m)):null;
   const old=P_?null:lastPosted(c,day,now)||(est?null:(()=>{const q=(g.pub&&g.pub[c])||{},d=Object.keys(q).filter(x=>x<=day).sort().pop();return d?{k:kar(q[d]),on:d}:null})());
   const k=P_?P_.k:old?old.k:est;if(!k)continue;
   $('[data-bp="'+c+'"]').forEach(e=>{const v=k[e.dataset.bk]||kar(k['22k'])[e.dataset.bk];e.textContent=inr(v)});
   $('[data-bstate="'+c+'"]').forEach(e=>{e.textContent=P_?'published':old?'last posted '+dstr(old.on):'estimated';e.classList.toggle('pub',!!P_)});
-  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*m):null,prev=P_?(prevPub||null):old?null:prevEst; // never published vs estimated
+  const prevPub=g.pub&&g.pub[c]&&g.pub[c][prevBoardDay(day)],prevEst=pdy?r5(pdy*.916*(1+prem(c,prevBoardDay(day)))):null,prev=P_?(prevPub||null):old?null:prevEst; // never published vs estimated
   $('[data-bchg="'+c+'"]').forEach(e=>{if(!prev){e.textContent='';return}
    const ch=k['22k']-prev;e.textContent=(ch>0?'▲ ':ch<0?'▼ ':'')+sg(ch)+' vs '+dstr(prevBoardDay(day));
    e.className='bchg '+(ch>0?'up':ch<0?'down':'')});
@@ -133,17 +142,16 @@ function boards(r,L,now){
   if(L&&mins<570&&dow(today)!==0)n+=' At the price now, today’s would be about '+inr(r5(L*.916*m))+'.';
   $('[data-bset="'+c+'"]').forEach(e=>{e.textContent=n});
   if(!L)continue;
-  const rr=rng(now);
-  $('[data-blo="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[0]*.916*m)});
-  $('[data-bhi="'+c+'"]').forEach(e=>{e.textContent=inr(L*rr[1]*.916*m)})}
- const nd=nextBoardDay(dow(today)===0?addDay(today,-1):today);
- if(L)$('.tmrl').forEach(e=>{e.textContent=e.textContent.replace(/\(.*\)/,'('+dstr(nd)+')')});
+  // tomorrow's shop rate: [lo, hi] main range, [wlo, whi] wider one
+  const mt=1+prem(c,nd),R=rng(now,g.zq50).concat(rng(now,g.zq80)).map(x=>kar(r5(L*x*.916*mt)));
+  $('[data-tr="'+c+'"]').forEach(e=>{e.textContent=inr(R[+e.dataset.i][e.dataset.k])})}
+ if(L)$('.tmrl').forEach(e=>{e.textContent=(nd===addDay(today,1)?'Tomorrow (':'Next rate (')+dstr(nd)+')'});
  const pe=document.getElementById('pday');if(pe)pe.textContent=dstr(today,true)}
 function box(r,L){
  const t=Date.parse(r.last_trade||r.as_of),fresh=Date.now()-t<20*60000;
  document.getElementById('ldot').classList.toggle('on',fresh);
  document.getElementById('lt').textContent=fresh?'at '+hhmm(t)+' IST':'market closed · last price '+ist(t).toUTCString().slice(0,3)+' '+hhmm(t)+' IST';
- const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;
+ const B=base(r,Date.now()),ref=B?B.ref:null;
  const dir=lastL===null?0:Math.sign(Math.round(L)-Math.round(lastL));
  for(const k in P){const e=document.querySelector('[data-lk="'+k+'"]');if(!e)continue;
   setBoth(e,L*P[k],inr);
@@ -171,29 +179,27 @@ function spark(r,ref){const svg=document.getElementById('spark');let pts=(r.poin
  svg.innerHTML=(rf?'<line x1="0" x2="260" y1="'+Y(rf).toFixed(1)+'" y2="'+Y(rf).toFixed(1)+'" class="sref"/>':'')
   +'<polygon points="0,60 '+line+' 260,60" style="fill:'+col+';opacity:.10"/>'
   +'<polyline points="'+line+'" style="fill:none;stroke:'+col+';stroke-width:1.8;vector-effect:non-scaling-stroke"/>';
- document.getElementById('lrange').textContent='22K last 24 h: '+inr(Math.min(...v))+' – '+inr(Math.max(...v))}
-// market cards, forecast ranges, why-it-moved: from the live price; changes are since the
-// previous close when the page's own day has passed
-function market(r,L,now){const same=ist(now).toISOString().slice(0,10)===g.base_date;
- const ref=r.prev_close?L24(r.prev_close.usd_oz,r.usd_inr):null;if(!same&&!ref)return;
+ document.getElementById('lrange').textContent='Last 24 hours'}
+// market cards and why-it-moved: from the live price; changes are since the previous close
+function market(r,L,now){const B=base(r,now);if(!B)return;const ref=B.ref;
  const on=gst();
  $('[data-m]').forEach(e=>{const s=e.hasAttribute('data-s');if(s&&e.closest('#why'))return;
-  const m=+e.dataset.m,b=s?(same?+(e.dataset.b||0):ref*m):0;
+  const m=+e.dataset.m,b=s?ref*m:0;
   const ex=L*m-b,f=s?sg:inr;
   if(e.hasAttribute('data-with')){e.dataset.ex=f(ex);e.dataset.with=f(ex*1.03);e.textContent=on==='with'?e.dataset.with:e.dataset.ex}
   else e.textContent=f(ex);
   if(s){e.classList.toggle('up',Math.round(ex)>0);e.classList.toggle('down',Math.round(ex)<0)}});
- const prev=same?g.prev24:ref,tot=L-prev,rup=same?g.rupee:0,dut=same?g.dutychg:0,wg=tot-rup-dut;
+ const tot=L-ref,rup=B.rup||0,dut=B.dut,wg=tot-rup-dut;
  const cls=v=>Math.round(v)>0?'up':Math.round(v)<0?'down':'';
  const why=document.getElementById('why');
  if(why){why.innerHTML='<div>World gold price</div><div class="'+cls(wg)+'">'+sg(wg)+'</div>'
-  +'<div>Rupee vs dollar</div><div class="'+cls(rup)+'">'+(same?sg(rup):'—')+'</div>'
+  +'<div>Rupee vs dollar</div><div class="'+cls(rup)+'">'+(B.rup===null?'—':sg(rup))+'</div>'
   +'<div>Import duty</div><div class="'+cls(dut)+'">'+sg(dut)+'</div>'
   +'<div class="total">24K change per gram (before GST)</div><div class="total '+cls(tot)+'">'+sg(tot)+'</div>'}
  const big=[['world gold price',wg],['rupee vs dollar',rup],['import duty',dut]].reduce((x,y)=>Math.abs(y[1])>Math.abs(x[1])?y:x);
  const ld=document.getElementById('lead');
  if(ld)ld.textContent=Math.abs(tot)<5?'Gold barely moved.':'Gold '+(tot>0?'rose':'fell')+' mainly because of the '+big[0]+'.';
- if(!same&&r.prev_close){const lbl='since previous close ('+dstr(r.prev_close.date)+')';
+ {const lbl='since the close on '+dstr(B.date);
   $('.vsl').forEach(e=>{e.textContent=lbl});const w=document.getElementById('whyl');if(w)w.textContent=lbl}
  const u=document.getElementById('upd');if(u)u.textContent='live world price at '+hhmm(Date.parse(r.as_of))+' IST'}
 // The two feeds are independent: the shops' published rates show even when the live gold price is
@@ -204,7 +210,17 @@ async function tick(){let r=null;
  if(b)pub=b;
  if(l&&l.usd_oz>0&&l.usd_inr>0&&l.as_of&&Math.abs(L24(l.usd_oz,l.usd_inr)/g.L0-1)<0.25)r=l;
  const L=r?L24(r.usd_oz,r.usd_inr):null,now=Date.now();
- for(const f of [()=>boards(r,L,now)].concat(r?[()=>box(r,L),()=>market(r,L,now)]:[])){try{f()}catch(e){console.error(e)}}}
+ for(const f of [()=>boards(r,L,now)].concat(r?[()=>box(r,L),()=>market(r,L,now)]:[])){try{f()}catch(e){console.error(e)}}calc()}
+// Jewellery cost: GST is 3% of gold + making together (GST Council FAQ on gems and jewellery, Q7)
+const cost=(rate,w,mk,mode)=>{const gold=rate*w,m=mode==='pct'?gold*mk/100:mk*w;return {gold,m,tax:(gold+m)*.03,tot:(gold+m)*1.03}};
+function calc(){const id=x=>document.getElementById(x);if(!id('calc'))return;
+ const c=id('cp').value,k=id('ck').value,w=+id('cw').value,mk=+id('cm').value;
+ const cell=document.querySelector('[data-bp="'+c+'"][data-bk="'+k+'"]'),st=document.querySelector('[data-bstate="'+c+'"]');
+ const rate=cell?+cell.textContent.replace(/[^\d]/g,''):0,ok=rate>0&&w>0&&mk>=0,o=cost(rate,ok?w:0,ok?mk:0,id('cu').value);
+ id('crate').textContent=inr(rate)+' per gram ('+(st?st.textContent:'')+')';
+ for(const [e,v] of [['cg',o.gold],['cmk',o.m],['ct',o.tax],['ctot',o.tot]])id(e).textContent=ok?inr(v):'–'}
+(()=>{const f=document.getElementById('calc');if(!f)return;f.addEventListener('input',calc);f.addEventListener('submit',e=>e.preventDefault());
+ f.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('cw').value=b.dataset.w;calc()}));calc()})();
 tick();setInterval(()=>{if(!document.hidden)tick()},30000);})();
 </script>
 <script defer src="vendor/gsap.min.js"></script>
