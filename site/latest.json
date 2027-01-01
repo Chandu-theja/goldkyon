@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2027-01-01T11:54:33+00:00",
+ "generated_at_utc": "2027-01-01T18:52:35+00:00",
  "base_date": "2026-12-31",
  "rates": {
   "24k": {
@@ -519,14 +519,14 @@
  },
  "board_premiums": {
   "Tirupati": {
-   "premium": 0.016,
-   "basis": "from 13 Tirupati board-rate reports",
+   "premium": 0.01603,
+   "basis": "from 15 Tirupati board-rate reports",
    "label": "Tirupati jewellers",
    "state": "Andhra Pradesh"
   },
   "Chennai": {
-   "premium": 0.01603,
-   "basis": "from 52 Chennai board-rate reports",
+   "premium": 0.01606,
+   "basis": "from 54 Chennai board-rate reports",
    "label": "GRT & Khazana (Chennai)",
    "state": "Tamil Nadu"
   }
@@ -545,7 +545,7 @@
    "state": "Tamil Nadu"
   }
  },
- "board_margin_day": "2027-01-01",
+ "board_margin_day": "2027-01-02",
  "board_published": {
   "Chennai": {
    "2026-12-21": 11645.0,
