@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2027-01-01T19:46:50+00:00",
+ "generated_at_utc": "2027-01-02T10:16:41+00:00",
  "base_date": "2026-12-31",
  "rates": {
   "24k": {
@@ -344,10 +344,10 @@
  },
  "board_scorecards": {
   "Tirupati": {
-   "scored": 7,
+   "scored": 8,
    "within": 5,
    "within_inr": 30,
-   "median_abs_diff": 25,
+   "median_abs_diff": 28,
    "entries": [
     {
      "date": "2026-12-24",
@@ -404,11 +404,19 @@
      "board": 11535,
      "diff": -30,
      "source": "lalithaa-ap"
+    },
+    {
+     "date": "2027-01-02",
+     "karat": "22k",
+     "estimate": 11505,
+     "board": 11590,
+     "diff": -85,
+     "source": "lalithaa-ap"
     }
    ]
   },
   "Chennai": {
-   "scored": 12,
+   "scored": 13,
    "within": 11,
    "within_inr": 30,
    "median_abs_diff": 20,
@@ -508,14 +516,22 @@
      "board": 11535,
      "diff": -30,
      "source": "grtjewels.com, khazanajewellery.com, lalithaa-tn"
+    },
+    {
+     "date": "2027-01-02",
+     "karat": "22k",
+     "estimate": 11505,
+     "board": 11590,
+     "diff": -85,
+     "source": "grtjewels.com, khazanajewellery.com, lalithaa-tn"
     }
    ]
   }
  },
  "board_range_score": {
-  "inside": 2,
-  "days": 6,
-  "share": 0.333
+  "inside": 3,
+  "days": 7,
+  "share": 0.429
  },
  "board_premiums": {
   "Tirupati": {
@@ -534,13 +550,13 @@
  "board_premiums_next": {
   "Tirupati": {
    "premium": 0.01603,
-   "basis": "from 15 Tirupati board-rate reports",
+   "basis": "from 17 Tirupati board-rate reports",
    "label": "Tirupati jewellers",
    "state": "Andhra Pradesh"
   },
   "Chennai": {
-   "premium": 0.01606,
-   "basis": "from 54 Chennai board-rate reports",
+   "premium": 0.01685,
+   "basis": "from 56 Chennai board-rate reports",
    "label": "GRT & Khazana (Chennai)",
    "state": "Tamil Nadu"
   }
@@ -548,7 +564,6 @@
  "board_margin_day": "2027-01-02",
  "board_published": {
   "Chennai": {
-   "2026-12-21": 11645.0,
    "2026-12-22": 11540.0,
    "2026-12-23": 11560.0,
    "2026-12-24": 11640.0,
@@ -557,7 +572,8 @@
    "2026-12-29": 11655.0,
    "2026-12-30": 11485.0,
    "2026-12-31": 11550.0,
-   "2027-01-01": 11535.0
+   "2027-01-01": 11535.0,
+   "2027-01-02": 11590.0
   },
   "Tirupati": {
    "2026-12-24": 11640.0,
@@ -566,26 +582,27 @@
    "2026-12-29": 11655.0,
    "2026-12-30": 11485.0,
    "2026-12-31": 11550.0,
-   "2027-01-01": 11535.0
+   "2027-01-01": 11535.0,
+   "2027-01-02": 11590.0
   }
  },
  "board_mornings": {
-  "2026-12-25": 12521.64,
   "2026-12-26": 12520.54,
   "2026-12-28": 12378.43,
   "2026-12-29": 12528.31,
   "2026-12-30": 12351.06,
   "2026-12-31": 12422.76,
-  "2027-01-01": 12363.37
+  "2027-01-01": 12363.37,
+  "2027-01-02": 12363.37
  },
  "board_morning_fx": {
-  "2026-12-25": 92.9547,
   "2026-12-26": 92.9465,
   "2026-12-28": 92.9976,
   "2026-12-29": 93.5254,
   "2026-12-30": 93.631,
   "2026-12-31": 93.7666,
-  "2027-01-01": 93.53
+  "2027-01-01": 93.53,
+  "2027-01-02": 93.53
  },
  "live_params": {
   "duty_pct": 15.0,
